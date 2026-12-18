@@ -1,48 +1,37 @@
 ---
 import { BUSINESS } from '../../consts';
-import { SECTORS } from '../../../api/ramadan-validation.js';
 import study from '../../../public/assets/richmedia-ramadan-2027/study.json';
 const meetingHref = '/contact/?context=ramadan-2027#contact-form';
 const whatsappMessage = 'Bonjour, je viens de télécharger votre guide How to Win Ramadan 2027 et je souhaiterais échanger avec votre équipe au sujet de notre prochaine campagne.';
 const whatsappHref = `https://wa.me/${BUSINESS.tels[0].replace(/\D/g, '')}?text=${encodeURIComponent(whatsappMessage)}`;
 ---
-<aside class="ramadan-form-panel" id="telecharger" aria-labelledby="download-heading" tabindex="-1">
-  <div data-download-intro>
-    <p class="form-kicker">VOTRE PROCHAINE CAMPAGNE COMMENCE ICI</p>
-    <h2 id="download-heading">Téléchargez gratuitement <br />le guide</h2>
-    <p class="form-description">Les données exclusives de Richmedia pour préparer votre stratégie Ramadan 2027.</p>
-  </div>
+<aside class="form ramadan-form-panel" id="telecharger" aria-labelledby="download-heading" tabindex="-1">
+  <div class="form-head" data-download-intro><h2 id="download-heading">Votre guide gratuit</h2><span class="pdf"><svg aria-hidden="true"><use href="#rv2-doc" /></svg>PDF</span></div>
   <form id="ramadan-form" action="/api/contact" method="post" novalidate data-ramadan-form>
     <input type="hidden" name="_form" value={study.campaignId} />
     <div class="ramadan-honeypot" aria-hidden="true"><label for="r-website">Site web</label><input id="r-website" name="company_url" tabindex="-1" autocomplete="off" /></div>
-    <div class="form-fields">
-      <div class="form-field field-full"><label for="r-name">Nom et prénom <span aria-hidden="true">*</span></label><input id="r-name" name="fullName" autocomplete="name" required maxlength="160" aria-describedby="error-fullName" /><small id="error-fullName" class="field-error" data-error="fullName" hidden></small></div>
-      <div class="form-field field-full"><label for="r-email">Email professionnel <span aria-hidden="true">*</span></label><input id="r-email" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="email-help error-email" /><small id="email-help" class="field-help">Pas d’adresse personnelle.</small><small id="error-email" class="field-error" data-error="email" hidden></small></div>
-      <div class="form-field"><label for="r-company">Entreprise <span aria-hidden="true">*</span></label><input id="r-company" name="company" autocomplete="organization" required maxlength="160" aria-describedby="error-company" /><small id="error-company" class="field-error" data-error="company" hidden></small></div>
-      <div class="form-field"><label for="r-sector">Secteur <span>(facultatif)</span></label><select id="r-sector" name="sector" aria-describedby="error-sector"><option value="">Votre secteur</option>{SECTORS.map(sector => <option value={sector}>{sector}</option>)}</select><small id="error-sector" class="field-error" data-error="sector" hidden></small></div>
-      <div class="form-field"><label for="r-phone">Téléphone <span data-phone-hint>(facultatif)</span></label><input id="r-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" aria-describedby="error-phone" /><small id="error-phone" class="field-error" data-error="phone" hidden></small></div>
+    <div class="fields">
+      <div class="field-group"><label class="field" for="r-name"><svg aria-hidden="true"><use href="#rv2-user" /></svg><input id="r-name" name="fullName" type="text" autocomplete="name" required maxlength="160" placeholder=" " aria-describedby="error-fullName" /><span>Prénom et nom</span></label><small id="error-fullName" class="field-error" data-error="fullName" hidden></small></div>
+      <div class="field-group"><label class="field" for="r-email"><svg aria-hidden="true"><use href="#rv2-mail" /></svg><input id="r-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder=" " aria-describedby="error-email" /><span>E-mail professionnel</span></label><small id="error-email" class="field-error" data-error="email" hidden></small></div>
+      <div class="field-group"><label class="field" for="r-company"><svg aria-hidden="true"><use href="#rv2-building" /></svg><input id="r-company" name="company" type="text" autocomplete="organization" required maxlength="160" placeholder=" " aria-describedby="error-company" /><span>Entreprise</span></label><small id="error-company" class="field-error" data-error="company" hidden></small></div>
     </div>
-    <label class="callback-choice" for="r-callback"><input id="r-callback" name="callbackRequested" type="checkbox" value="true" /><span>Je souhaite être contacté par un expert Richmedia pour préparer ma campagne Ramadan 2027.</span></label>
-    <button class="ramadan-button primary form-submit" type="submit"><span data-submit-label>Télécharger le guide gratuitement</span><span aria-hidden="true">↓</span></button>
-    <p class="form-access">PDF · Édition Maroc · Accès immédiat</p>
-    <p class="form-privacy">Vos informations servent à traiter votre demande. Le rappel reste facultatif. <a href="/confidentialite/">Confidentialité</a></p>
+    <label class="agree" for="r-callback"><input id="r-callback" name="callbackRequested" type="checkbox" value="true" /><span>Je souhaite que Richmedia me rappelle pour ma campagne Ramadan 2027.</span></label>
+    <div class="field-group phone" data-phone-field hidden><label class="field" for="r-phone"><svg aria-hidden="true"><use href="#rv2-phone" /></svg><input id="r-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder=" " disabled aria-describedby="error-phone" /><span>Numéro de téléphone</span></label><small id="error-phone" class="field-error" data-error="phone" hidden></small></div>
+    <button class="cta form-submit" type="submit"><svg aria-hidden="true"><use href="#rv2-dl" /></svg><span data-submit-label>Télécharger le guide</span></button>
+    <p class="form-note"><svg aria-hidden="true"><use href="#rv2-lock" /></svg><a href="/confidentialite/">Vos coordonnées restent confidentielles.</a></p>
     <p class="form-status" data-form-status role="status" aria-live="polite" hidden></p>
     <noscript><p class="form-status">Activez JavaScript pour valider le formulaire et télécharger votre guide.</p></noscript>
   </form>
   <div class="download-success" data-download-success hidden>
-    <p class="form-kicker">LE GUIDE EST À VOUS</p>
     <h2 tabindex="-1" data-success-title>Bonne lecture !</h2>
     <p data-access-status>Votre accès au PDF est valable 30 minutes.</p>
-    <button type="button" class="ramadan-button secondary" data-renew-access hidden>Demander un nouvel accès</button>
-    <a class="ramadan-button primary" href="#telecharger" download={study.pdfFilename} data-redownload>Télécharger à nouveau le PDF <span aria-hidden="true">↓</span></a>
-    <p class="email-confirmation" data-email-confirmation hidden>Un email contenant le lien de téléchargement vous a également été envoyé.</p>
+    <button type="button" class="cta" data-renew-access hidden>Demander un nouvel accès</button>
+    <a class="cta" href="#telecharger" download={study.pdfFilename} data-redownload>Télécharger à nouveau le PDF</a>
+    <p data-email-confirmation hidden>Un email contenant le lien de téléchargement vous a également été envoyé.</p>
     <div class="success-commercial">
-      <p class="form-kicker">LA SUITE, C’EST VOTRE MARQUE</p>
-      <h3>Et si on appliquait ces enseignements à votre marque ?</h3>
-      <p>Profitez d’un échange stratégique gratuit de 30 minutes avec nos équipes pour préparer votre campagne Ramadan 2027.</p>
-      <ul><li>Analyse de vos enjeux marketing.</li><li>Recommandations sur votre budget média.</li><li>Premières pistes d’activation créative et d’influence.</li></ul>
-      <a href={meetingHref} class="ramadan-button primary" data-ramadan-event="meeting_click">Réserver mon échange stratégique <span aria-hidden="true">↗</span></a>
-      <a href={whatsappHref} class="ramadan-button secondary" target="_blank" rel="noopener noreferrer" data-ramadan-event="whatsapp_click">Discuter sur WhatsApp <span aria-hidden="true">↗</span></a>
+      <h3>Et pour votre campagne ?</h3><p>Échangez avec Richmedia pour préparer votre activation Ramadan 2027.</p>
+      <a href={meetingHref} class="cta" data-ramadan-event="meeting_click">Réserver un échange</a>
+      <a href={whatsappHref} class="success-link" target="_blank" rel="noopener noreferrer" data-ramadan-event="whatsapp_click">Discuter sur WhatsApp ↗</a>
     </div>
   </div>
 </aside>

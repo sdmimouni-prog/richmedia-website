@@ -32,7 +32,7 @@ function page({consent,session={},result=validResult,status=200,config=study}={}
   w.eval(bundle.outputFiles[0].text+';Ramadan.initRamadanPage();');
   const $=selector=>w.document.querySelector(selector);
   const fill=()=>{
-    for(const [id,value] of Object.entries({'r-name':'Camille Recette','r-email':'recette@example.com','r-company':'Test local','r-sector':'FMCG / Produits de grande consommation','r-phone':'+212600000000'})) $(`#${id}`).value=value;
+    for(const [id,value] of Object.entries({'r-name':'Camille Recette','r-email':'recette@example.com','r-company':'Test local','r-phone':'+212600000000'})) $(`#${id}`).value=value;
     $('#r-callback').checked=true;$('#r-callback').dispatchEvent(new w.Event('change'));
   };
   const submit=async()=>{$('[data-ramadan-form]').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();};
@@ -83,12 +83,12 @@ test('Server failure and a fake success without leadSaved never download or emit
 test('Consent changes enable future events and all commercial links use dedicated event names',async()=>{
   const p=page();assert.equal(p.events().length,0);p.w.dispatchEvent(new p.w.CustomEvent('richmedia:consent-updated',{detail:{analytics:false,marketing:true}}));p.w.dispatchEvent(new p.w.CustomEvent('richmedia:consent-updated',{detail:accepted}));
   assert.equal(p.events().filter(e=>e.event==='ramadan_2027_page_view').length,1);
-  for(const name of ['whatsapp_click','meeting_click','contact_click']){p.$(`[data-ramadan-event="${name}"]`).dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().filter(e=>e.event===`ramadan_2027_${name}`).length,1);}
-  p.w.dispatchEvent(new p.w.CustomEvent('richmedia:consent-updated',{detail:{analytics:false,marketing:false}}));const count=p.events().length;p.$('[data-ramadan-event="contact_click"]').dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().length,count);p.close();
+  for(const name of ['whatsapp_click','meeting_click']){p.$(`[data-ramadan-event="${name}"]`).dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().filter(e=>e.event===`ramadan_2027_${name}`).length,1);}
+  p.w.dispatchEvent(new p.w.CustomEvent('richmedia:consent-updated',{detail:{analytics:false,marketing:false}}));const count=p.events().length;p.$('[data-ramadan-event="meeting_click"]').dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().length,count);p.close();
 });
 test('Replacing the manifest updates the edition without exposing a permanent download URL',async()=>{
   const next={...study,version:'final-30-test',slideCount:30,creativeConceptsAvailable:true,pdfUrl:'/downloads/ramadan-final-test.pdf'};
-  const p=page({config:next});await tick();await tick();assert.equal(p.$('[data-study-count]').textContent,'30');assert.match(p.$('[data-edition-note]').textContent,/Découvrez cinq pistes créatives/);assert.equal(p.$('[data-redownload]').getAttribute('href'),'#telecharger');p.close();
+  const p=page({config:next});await tick();await tick();assert.equal(p.$('[data-redownload]').download,next.pdfFilename);assert.equal(p.$('[data-redownload]').getAttribute('href'),'#telecharger');p.close();
 });
 test('The existing cookie loader loads GTM once with marketing-only consent, without GA4',()=>{
   const dom=new JSDOM(html,{url:'https://www.richmedia.ma/',runScripts:'outside-only'});const w=dom.window;
@@ -134,12 +134,22 @@ test('Touch pinch, pan, fit reset, swipe and rotation maintain explicit zoom sta
   dom.window.close();
 });
 
-test('The mobile sticky never covers a visible form and returns below it',()=> {
+test('The V2 phone stays hidden and excluded until a callback is requested',async()=> {
   const p=page();
-  p.$('[data-first-cta]').getBoundingClientRect=()=>({bottom:-100});
-  p.$('#telecharger').getBoundingClientRect=()=>({top:100,bottom:910});
-  p.w.dispatchEvent(new p.w.Event('scroll'));assert.equal(p.$('[data-mobile-sticky]').hidden,true);
-  p.$('#telecharger').getBoundingClientRect=()=>({top:-1000,bottom:-100});
-  p.w.dispatchEvent(new p.w.Event('scroll'));assert.equal(p.$('[data-mobile-sticky]').hidden,false);
+  assert.equal(p.$('[data-phone-field]').hidden,true);assert.equal(p.$('#r-phone').disabled,true);
+  for(const [id,value] of Object.entries({'r-name':'Camille Recette','r-email':'recette@example.com','r-company':'Test local'})) p.$(`#${id}`).value=value;
+  await p.submit();assert.equal(p.downloads.length,1);assert.equal(p.requests[0].phone,undefined);assert.equal(p.requests[0].sector,undefined);p.close();
+  const q=page();q.fill();assert.equal(q.$('[data-phone-field]').hidden,false);assert.equal(q.$('#r-phone').required,true);
+  q.$('#r-callback').checked=false;q.$('#r-callback').dispatchEvent(new q.w.Event('change'));
+  assert.equal(q.$('[data-phone-field]').hidden,true);assert.equal(q.$('#r-phone').disabled,true);q.close();
+});
+test('V2 previews wrap, open the current image, sync on close and return to the form',async()=> {
+  const p=page();const dialog=p.$('[data-slide-dialog]');
+  dialog.showModal=()=>dialog.setAttribute('open','');dialog.close=()=>{dialog.removeAttribute('open');p.w.setTimeout(()=>dialog.dispatchEvent(new p.w.Event('close')),0);};
+  p.$('.nav-pages .earlier').click();assert.match(p.$('#pageEx').src,/preview-cpc.webp/);assert.equal(p.$('#ticker b').textContent,'03');
+  p.$('.preview-sheet').click();assert.equal(dialog.hasAttribute('open'),true);assert.match(p.$('[data-dialog-image]').src,/preview-cpc.webp/);
+  p.$('[data-dialog-next]').click();assert.match(p.$('[data-dialog-image]').src,/preview-media.webp/);
+  p.$('[data-dialog-close]').click();await tick();assert.equal(p.$('#ticker b').textContent,'01');
+  p.$('.open-preview').click();p.$('[data-dialog-download]').click();await tick();assert.equal(dialog.hasAttribute('open'),false);assert.equal(p.w.document.activeElement.id,'r-name');
   p.close();
 });

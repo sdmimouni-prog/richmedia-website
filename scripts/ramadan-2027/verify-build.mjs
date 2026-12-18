@@ -25,14 +25,17 @@ for(const element of doc.querySelectorAll('[href],[src],[srcset]')){
 const missing=[];
 for(const path of paths){try{await access(new URL(path.slice(1)+(path.endsWith('/')?'index.html':''),base));}catch{missing.push(path);}}
 assert.deepEqual(missing,[]);
-for(const image of doc.querySelectorAll('.ramadan-page img')){assert.ok(image.alt);assert.ok(image.width>0&&image.height>0);}
-assert.equal(doc.querySelector('.hero-publication img').getAttribute('fetchpriority'),'high');
+for(const image of doc.querySelectorAll('.ramadan-page img')){assert.ok(image.hasAttribute('alt'));assert.ok(image.width>0&&image.height>0);}
+assert.equal(doc.querySelector('.hero .art').getAttribute('fetchpriority'),'high');
 assert.equal(doc.querySelector('#r-callback').checked,false);
-assert.equal(doc.querySelectorAll('[data-gallery-dot]').length,6);
+assert.equal(doc.querySelectorAll('.change-copy').length,3);
 assert.ok(!/30 slides|cinq concepts créatifs détaillés/.test(doc.querySelector('.ramadan-page').textContent));
 assert.equal(doc.querySelectorAll('iframe[src*="googletagmanager.com"]').length,0);
 assert.equal(doc.querySelector('#r-role'),null);
-assert.equal(doc.querySelector('#r-sector').required,false);
+assert.equal(doc.querySelector('#r-sector'),null);
+assert.equal(doc.querySelector('#r-phone').disabled,true);
+assert.equal(doc.querySelectorAll('#ramadan-page .wrap > section').length,3);
+assert.equal(doc.querySelectorAll('.site-header').length,1);
 assert.ok(!html.includes('/downloads/how-to-win-ramadan'));
 await assert.rejects(access(new URL('downloads/how-to-win-ramadan-2027-richmedia.pdf',base)));
-console.log(JSON.stringify({route,internalLinksAndAssetsChecked:paths.size,h1:1,galleryPreviews:6,seo:'passed',sitemap:'passed',brokenInternalLinks:0},null,2));
+console.log(JSON.stringify({route,internalLinksAndAssetsChecked:paths.size,h1:1,galleryPreviews:3,seo:'passed',sitemap:'passed',brokenInternalLinks:0},null,2));
