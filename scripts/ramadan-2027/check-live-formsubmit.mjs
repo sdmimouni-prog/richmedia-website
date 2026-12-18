@@ -1,4 +1,5 @@
-// Manual production check: one clearly marked notification, temporary lead store only.
+// Manual server-fallback diagnostic: one marked notification, temporary lead store only.
+// The primary website flow sends from the browser; this checks the fallback transport.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -14,10 +15,6 @@ process.env.CONTACT_LEADS_FILE = join(folder, 'test-leads.ndjson');
 delete process.env.RESEND_API_KEY;
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (...args) => {
-  if (args[1]?.body instanceof URLSearchParams) {
-    args[1] = { ...args[1], headers: { ...args[1].headers, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(args[1].body)) };
-    console.log(JSON.stringify({ diagnosticTransport: 'json' }));
-  }
   let response;
   try { response = await originalFetch(...args); }
   catch (error) {

@@ -14,9 +14,9 @@ La page est développée dans le dépôt `sdmimouni-prog/richmedia-website`, sur
 | `src/pages/insights/how-to-win-ramadan-2027.astro` | Page complète, contenu, SEO et schéma Report/BreadcrumbList |
 | `src/components/ramadan/` | Formulaire, images responsives, galerie et publication Insights |
 | `src/styles/ramadan-2027.css` | Styles limités à cette landing page |
-| `src/scripts/ramadan-2027.ts` | Validation, téléchargement, succès, UTM, galerie, sticky et neuf événements |
+| `src/scripts/ramadan-2027.ts` | Validation, sauvegarde, envoi FormSubmit navigateur, téléchargement, UTM, galerie et neuf événements |
 | `api/ramadan-2027.js` | Enregistrement confirmé, notifications FormSubmit et déduplication |
-| `api/ramadan-notification-queue.js` | Reprise persistante des notifications FormSubmit en échec |
+| `api/ramadan-notification-queue.js` | Reprise persistante des refus explicites FormSubmit |
 | `api/ramadan-validation.js` | Validation partagée client/serveur, listes et attribution |
 | `public/assets/richmedia-ramadan-2027/` | Images WebP, Open Graph et manifeste central `study.json` |
 | `public/downloads/how-to-win-ramadan-2027-richmedia.pdf` | Copie exacte du PDF fourni |
@@ -33,7 +33,7 @@ npm ci
 CONTACT_LEADS_FILE=/tmp/richmedia-ramadan-preview-leads.ndjson RESEND_API_KEY='' PUBLIC_SITE_URL=https://www.richmedia.ma npm exec astro -- dev --host 127.0.0.1 --port 4327
 ```
 
-Ce fichier de leads est réservé aux essais. Les tests automatisés simulent les appels email. Le serveur API de production traite les notifications en arrière-plan ; l’aperçu Astro seul ne démarre pas ce worker. L’aperçu local reste accessible tant que ce serveur fonctionne.
+Ce fichier de leads est réservé aux essais. Les tests automatisés simulent les appels email. Les soumissions manuelles de l’aperçu utilisent désormais FormSubmit depuis le navigateur et peuvent envoyer un email technique aux deux destinataires. Les tests automatisés simulent cet envoi. L’aperçu local reste accessible tant que ce serveur fonctionne.
 
 ## Remplacer le PDF sans reconstruire la page
 
@@ -48,8 +48,8 @@ Ce fichier de leads est réservé aux essais. Les tests automatisés simulent le
 ## Configuration externe avant lancement
 
 - Les notifications Ramadan utilisent **FormSubmit**, sans clé API : destinataire principal `sd.mimouni@richmedia.ma`, copie `_cc` à `t.elabbadi@richmedia.ma`, réponse directe à l’adresse professionnelle du demandeur. Aucun autre destinataire n’est ajouté. Les autres formulaires conservent leur configuration existante.
-- `CONTACT_LEADS_FILE` conserve chaque demande avant l’appel FormSubmit. Le statut de l’envoi est enregistré ; une réponse HTTP 200 sans `success: true` n’est pas considérée comme un envoi réussi.
-- Le PDF est téléchargé immédiatement dans le navigateur. Aucun email de téléchargement au visiteur n’est annoncé : l’autoréponse FormSubmit n’est pas disponible en AJAX. En cas de panne FormSubmit, la demande reste sauvegardée et le téléchargement reste accessible. Le serveur API envoie les notifications en arrière-plan, sans bloquer le téléchargement. Les refus explicites sont retentés avec des délais croissants de 5 minutes à 6 heures. Une réponse perdue après transmission est marquée `delivery_unknown` pour vérification manuelle, sans renvois automatiques aveugles. Les reprises sont protégées contre deux workers concurrents. FormSubmit ne fournit pas de clé d’idempotence : une réponse perdue après un envoi accepté peut entraîner un email en double.
+- `CONTACT_LEADS_FILE` conserve chaque demande avant l’appel FormSubmit. L’API retourne les destinataires et champs validés ; le navigateur envoie directement à FormSubmit, comme les formulaires existants, avec `keepalive`. Un reçu lié au couple UUID demande/soumission conserve le statut `accepted_client`, `failed` ou `delivery_unknown`. Une réponse HTTP 200 sans `success: true` ne compte pas comme une acceptation.
+- Le PDF est téléchargé immédiatement dans le navigateur. Aucun email de téléchargement au visiteur n’est annoncé : l’autoréponse FormSubmit n’est pas disponible en AJAX. En cas de panne FormSubmit, la demande reste sauvegardée et le téléchargement reste accessible. L’envoi navigateur ne bloque pas le téléchargement. Le serveur ne tente pas un deuxième envoi quand le navigateur a obtenu un succès ou une réponse incertaine. Les refus explicites sont retentés avec des délais croissants de 5 minutes à 6 heures. Une réponse perdue après transmission est marquée `delivery_unknown` pour vérification manuelle, sans renvois automatiques aveugles. Les reprises sont protégées contre deux workers concurrents. FormSubmit ne fournit pas de clé d’idempotence : une réponse perdue après un envoi accepté peut entraîner un email en double.
 - WhatsApp utilise le numéro de la configuration Richmedia : `+212661172885`. Aucun message n’a été envoyé pendant la recette.
 - Le rendez-vous mène au contact existant avec un message Ramadan et le sujet « Stratégie digitale » préremplis. Aucun calendrier de réservation n’était configuré dans ce parcours.
 - Configurer et vérifier les conversions selon [tracking.md](tracking.md). Les tags et campagnes publicitaires externes n’ont pas été modifiés.

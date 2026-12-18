@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { appendLeadRecordOnce } from './lead-store.js';
+import { appendLeadRecordOnce, updateLeadRecords } from './lead-store.js';
 import { RAMADAN_CAMPAIGN, sanitizeAttribution, validateRamadanLead } from './ramadan-validation.js';
 
 const buckets = new Map();
@@ -43,17 +43,8 @@ function originAllowed(req) {
   } catch { return false; }
 }
 
-export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}) {
-  const response = await fetch(`https://formsubmit.co/ajax/${RAMADAN_NOTIFICATION_EMAILS[0]}`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-      Origin: 'https://www.richmedia.ma',
-      Referer: 'https://www.richmedia.ma/',
-    },
-    body: new URLSearchParams({
+export function ramadanNotificationFields(record) {
+  return {
       _subject: `[Richmedia] Ramadan 2027${record.isFmcg ? ' — FMCG' : ''}${record.callbackRequested ? ' — RAPPEL DEMANDÉ' : ''}`,
       _cc: RAMADAN_NOTIFICATION_EMAILS.slice(1).join(','),
       _replyto: record.email,
@@ -73,7 +64,20 @@ export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}
       'Date de demande': record.submittedAt,
       'Identifiant de demande': record.id,
       ...record.utm,
-    }),
+    };
+}
+
+export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}) {
+  const response = await fetch(`https://formsubmit.co/ajax/${RAMADAN_NOTIFICATION_EMAILS[0]}`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+      Origin: 'https://www.richmedia.ma',
+      Referer: 'https://www.richmedia.ma/',
+    },
+    body: new URLSearchParams(ramadanNotificationFields(record)),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || response.redirected || result.error || ![true, 'true'].includes(result.success)) {
@@ -93,6 +97,28 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
     }
     if (fields.company_url || (fields.startedAt && Date.now() - Number(fields.startedAt) < 1200)) {
       return respond(400, { ok: false, message: 'Merci de vérifier le formulaire et de réessayer.' });
+    }
+    if (fields.notificationStatus) {
+      if (!['accepted', 'rejected', 'unknown'].includes(fields.notificationStatus)
+        || !uuidPattern.test(String(fields.leadId || '')) || !uuidPattern.test(String(fields.submissionId || ''))) {
+        return respond(400, { ok: false });
+      }
+      let matched = false;
+      const updated = await updateLeadRecords(records => {
+        const record = records.find(item => item.id === fields.leadId && item.submissionId === fields.submissionId && item.campaignId === RAMADAN_CAMPAIGN);
+        if (!record || record.internalAlert?.provider !== 'formsubmit-browser') return { write: false };
+        matched = true;
+        if (record.internalAlert.status === 'accepted_client') return { write: false };
+        record.internalAlert.attempts = 1;
+        record.internalAlert.reportedAt = new Date().toISOString();
+        record.internalAlert.status = fields.notificationStatus === 'accepted' ? 'accepted_client' : fields.notificationStatus === 'rejected' ? 'failed' : 'delivery_unknown';
+        if (fields.notificationStatus === 'rejected') {
+          record.internalAlert.provider = 'formsubmit';
+          record.internalAlert.reason = 'FORMSUBMIT_BROWSER_REJECTED';
+          record.internalAlert.nextAttemptAt = new Date(Date.now() + 300000).toISOString();
+        }
+      });
+      return respond(updated.ok && matched ? 200 : 404, { ok: updated.ok && matched });
     }
     const { lead, valid, errors } = validateRamadanLead(fields);
     if (!valid) return respond(422, { ok: false, message: 'Merci de vérifier les champs indiqués.', errors });
@@ -115,7 +141,7 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
       document: { version: study.version, slideCount: study.slideCount, pdfUrl: study.pdfUrl },
       followUp: { status: 'not_applicable', reason: 'RAMADAN_NO_AUTOMATIC_PROSPECTING' },
       internalAlert: {
-        status: 'pending', provider: 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
+        status: 'pending', provider: fields.notificationTransport === 'browser' ? 'formsubmit-browser' : 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
         attempts: 0, nextAttemptAt: now.toISOString(),
       },
       downloadEmail: { status: 'not_sent', reason: 'IMMEDIATE_BROWSER_DOWNLOAD' },
@@ -125,13 +151,14 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
     if (!saved.ok) return respond(503, { ok: false, message: 'L’enregistrement est momentanément indisponible. Merci de réessayer dans un instant.' });
     if (saved.duplicate && saved.record.email !== lead.email) return respond(409, { ok: false, message: 'Veuillez actualiser la page pour envoyer une nouvelle demande.' });
     const record = saved.record;
-    // The persistent worker sends the notification after this response, so a slow
-    // FormSubmit response never delays or interrupts the visitor's PDF download.
+    // The browser sends to FormSubmit after the durable save, as on the existing
+    // forms. The worker handles explicit failures without delaying the PDF.
     return respond(200, {
       ok: true, leadSaved: true, leadId: record.id, duplicate: saved.duplicate,
       firstName: lead.fullName.split(/\s+/)[0],
       pdfUrl: study.pdfUrl, pdfFilename: study.pdfFilename, documentVersion: study.version,
       emailSent: false,
+      ...(record.internalAlert.provider === 'formsubmit-browser' && record.internalAlert.status === 'pending' ? { notification: { endpoint: `https://formsubmit.co/ajax/${RAMADAN_NOTIFICATION_EMAILS[0]}`, fields: ramadanNotificationFields(record) } } : {}),
     });
   } catch {
     // Do not expose submitted values, recipient addresses, provider payloads or filesystem paths.

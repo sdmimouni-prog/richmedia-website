@@ -1,4 +1,4 @@
-name: Verify Ramadan FormSubmit notification
+name: Diagnose Ramadan FormSubmit server fallback
 
 on:
   workflow_dispatch:

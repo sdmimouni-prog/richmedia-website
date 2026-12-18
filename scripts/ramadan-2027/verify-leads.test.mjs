@@ -78,6 +78,28 @@ try {
     assert.equal(new Set(result.map(item=>item.payload.leadId)).size,1);
     assert.equal((await records()).filter(row=>row.submissionId===body.submissionId).length,1);
   });
+  await test('Browser delivery uses server-validated recipients and authenticates its receipt to the saved submission',async()=> {
+    const body={...valid(),notificationTransport:'browser',_cc:'unrelated@acme.example'};
+    const result=await request(body);
+    assert.equal(result.payload.notification.endpoint,'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma');
+    assert.equal(result.payload.notification.fields._cc,'t.elabbadi@richmedia.ma');
+    assert.equal(result.payload.notification.fields.email,body.email);
+    const receipt={_form:body._form,submissionId:body.submissionId,leadId:result.payload.leadId,notificationStatus:'accepted'};
+    assert.equal((await request({...receipt,submissionId:randomUUID()})).status,404);
+    assert.equal((await request(receipt)).status,200);
+    assert.equal((await records()).find(row=>row.id===receipt.leadId).internalAlert.status,'accepted_client');
+    assert.equal((await request(body)).payload.notification,undefined);
+  });
+  await test('A browser rejection queues a retry; an uncertain response never triggers a blind duplicate',async()=> {
+    for(const notificationStatus of ['rejected','unknown']) {
+      const body={...valid(),notificationTransport:'browser'};
+      const first=await request(body);
+      await request({_form:body._form,submissionId:body.submissionId,leadId:first.payload.leadId,notificationStatus});
+      const row=(await records()).find(item=>item.id===first.payload.leadId);
+      assert.equal(row.internalAlert.status,notificationStatus==='rejected'?'failed':'delivery_unknown');
+      assert.equal(row.internalAlert.provider,notificationStatus==='rejected'?'formsubmit':'formsubmit-browser');
+    }
+  });
   await test('Storage failures never produce success or a download link',async()=> {
     const current=process.env.CONTACT_LEADS_FILE;
     delete process.env.CONTACT_LEADS_FILE;

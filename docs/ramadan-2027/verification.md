@@ -4,7 +4,7 @@
 
 - `npm run check` : 0 erreur, 0 avertissement ; une indication de dépréciation Zod préexistante dans `src/content.config.ts`.
 - `npm run build` : succès, 279 pages générées, sitemap inclus.
-- 20 tests automatisés réussis : 9 backend, 7 client/consentement et 4 de reprise des notifications.
+- 23 tests automatisés réussis : 11 backend, 8 client/consentement et 4 de reprise des notifications.
 - Contrôle du build : title/description exacts, un seul H1, canonical, Open Graph, Twitter Card, Report/BreadcrumbList, absence de date inventée, sitemap, six aperçus, 85 liens/ressources internes présents.
 - `git diff --check` : succès. Les fichiers de contenu du Baromètre n’ont pas été modifiés.
 
@@ -75,3 +75,7 @@ Après confirmation du service utilisé, le formulaire Ramadan a été raccordé
 - Une reprise persistante des notifications en échec a été ajoutée. Les tests simulent une panne puis un rétablissement et vérifient l’envoi différé, la concurrence et la reprise après redémarrage.
 
 Le transport final utilise `application/x-www-form-urlencoded`, comme le Baromètre. L’envoi est traité après la réponse de téléchargement, avec un délai fournisseur maximal de trois minutes. Les réponses perdues ne déclenchent pas de renvois automatiques ; les tests couvrent ce cas pour éviter des emails répétés.
+
+## Transport navigateur
+
+Les essais depuis le VPS ont ensuite renvoyé HTTP 500, en URL-encoded et en JSON, tandis que le message du poste local était bien reçu. Le parcours final utilise donc FormSubmit directement depuis le navigateur, comme les formulaires existants du site. La demande est toujours sauvegardée avant cet envoi et le PDF démarre immédiatement. Le statut d’acceptation est rapporté au serveur avec les deux UUID de la soumission ; un reçu ne peut pas modifier une autre demande. Les tests couvrent ce transport, le téléchargement avant réponse du fournisseur, les deux destinataires fixes et la reprise des seuls refus explicites.

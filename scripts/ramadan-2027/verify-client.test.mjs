@@ -58,6 +58,23 @@ test('Confirmed success preserves attribution, personalizes, and emits conversio
 test('Invalid fields and callback without telephone never submit',async()=>{
   const p=page();await p.submit();assert.equal(p.requests.length,0);assert.equal(p.$('#r-name').getAttribute('aria-invalid'),'true');p.fill();p.$('#r-email').value='recette@gmail.com';p.$('#r-phone').value='';await p.submit();assert.equal(p.requests.length,0);assert.equal(p.$('#r-phone').required,true);assert.equal(p.$('#r-email').getAttribute('aria-invalid'),'true');assert.equal(p.$('#r-phone').getAttribute('aria-invalid'),'true');p.close();
 });
+test('Direct FormSubmit delivery never blocks the PDF and records the provider receipt',async()=>{
+  const notification={endpoint:'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma',fields:{_cc:'t.elabbadi@richmedia.ma',name:'Camille Recette',email:'recette@example.com'}};
+  const p=page({result:{...validResult,notification}});
+  const originalFetch=p.w.fetch;let acceptDelivery;
+  p.w.fetch=async(url,options)=>{
+    if(url===notification.endpoint){
+      assert.equal(options.keepalive,true);assert.equal(new URLSearchParams(options.body).get('_cc'),'t.elabbadi@richmedia.ma');
+      return await new Promise(resolve=> {acceptDelivery=()=>resolve({ok:true,redirected:false,json:async()=>({success:'true'})});});
+    }
+    return originalFetch(url,options);
+  };
+  p.fill();await p.submit();
+  assert.deepEqual(p.downloads,[study.pdfUrl]);assert.equal(p.requests.length,1);
+  assert.equal(p.requests[0].notificationTransport,'browser');
+  acceptDelivery();await tick();await tick();
+  assert.equal(p.requests[1].notificationStatus,'accepted');p.close();
+});
 test('Server failure and a fake success without leadSaved never download or emit a lead',async()=>{
   for(const config of [{result:{ok:false,message:'Stockage indisponible'},status:503},{result:{...validResult,leadSaved:false}}]){
     const p=page({consent:accepted,...config});p.fill();await p.submit();assert.equal(p.downloads.length,0);assert.equal(p.$('[data-download-success]').hidden,true);assert.equal(p.$('.form-submit').disabled,false);assert.ok(!p.events().some(e=>e.event==='ramadan_2027_lead'));p.close();

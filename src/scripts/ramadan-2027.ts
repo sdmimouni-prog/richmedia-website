@@ -4,7 +4,7 @@ import { UTM_KEYS, validateRamadanLead } from '../../api/ramadan-validation.js';
 type Study = typeof initialStudy;
 type Consent = { analytics: boolean; marketing: boolean };
 type Receipt = { leadId: string; version: string };
-type Result = { ok?: boolean; leadSaved?: boolean; leadId?: string; firstName?: string; emailSent?: boolean; pdfUrl?: string; pdfFilename?: string; documentVersion?: string; errors?: Record<string,string>; message?: string };
+type Result = { notification?: { endpoint: string; fields: Record<string,string> }; ok?: boolean; leadSaved?: boolean; leadId?: string; firstName?: string; emailSent?: boolean; pdfUrl?: string; pdfFilename?: string; documentVersion?: string; errors?: Record<string,string>; message?: string };
 const PREFIX = 'richmedia_ramadan_2027_';
 
 export function initRamadanPage() {
@@ -119,6 +119,26 @@ export function initRamadanPage() {
     document.body.append(link); link.click(); link.remove();
     if (receipt) track('download',{},receipt.leadId);
   };
+  const notifyTeam = async (result:Result) => {
+    if (!result.notification || result.notification.endpoint !== 'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma') return;
+    let notificationStatus = 'unknown';
+    try {
+      const response = await fetch(result.notification.endpoint, {
+        method:'POST', keepalive:true, signal:AbortSignal.timeout(180000),
+        headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+        body:new URLSearchParams(result.notification.fields),
+      });
+      const responseBody = await response.json().catch(()=>({}));
+      notificationStatus = response.ok && !response.redirected && !responseBody.error && [true,'true'].includes(responseBody.success) ? 'accepted' : 'rejected';
+    } catch { /* The provider may have sent the email despite a lost response. */ }
+    try {
+      await fetch('/api/contact', {
+        method:'POST', keepalive:true,
+        headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+        body:new URLSearchParams({_form:study.campaignId,leadId:result.leadId!,submissionId:submissionId!,notificationStatus}),
+      });
+    } catch { /* The durable lead remains available even if this receipt is lost. */ }
+  };
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || completed) return;
@@ -134,6 +154,7 @@ export function initRamadanPage() {
     Object.entries(attribution).forEach(([key,value]) => body.set(key,value));
     body.set('submissionId',submissionId!); body.set('campaignId',study.campaignId); body.set('startedAt',String(startedAt));
     body.set('referrer',document.referrer ? new URL(document.referrer).origin : '');
+    body.set('notificationTransport','browser');
     try {
       const response = await fetch('/api/contact', { method:'POST', headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body, signal:AbortSignal.timeout(45000) });
       const result:Result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
@@ -145,6 +166,7 @@ export function initRamadanPage() {
       storage.set('receipt',JSON.stringify(receipt));
       track('lead',{},receipt.leadId);
       if (callback.checked) track('callback_request',{},receipt.leadId);
+      void notifyTeam(result);
       showSuccess(result);
       download(result);
       form.reset();
