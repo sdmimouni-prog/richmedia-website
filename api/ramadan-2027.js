@@ -43,14 +43,15 @@ function originAllowed(req) {
   } catch { return false; }
 }
 
-export async function sendRamadanNotification(record) {
+export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}) {
   const response = await fetch(`https://formsubmit.co/ajax/${RAMADAN_NOTIFICATION_EMAILS[0]}`, {
     method: 'POST',
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      Referer: record.sourcePage,
+      Origin: 'https://www.richmedia.ma',
+      Referer: 'https://www.richmedia.ma/',
     },
     body: JSON.stringify({
       _subject: `[Richmedia] Ramadan 2027${record.isFmcg ? ' — FMCG' : ''}${record.callbackRequested ? ' — RAPPEL DEMANDÉ' : ''}`,
@@ -111,7 +112,11 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
       consent: { callback: lead.callbackRequested, callbackAt: lead.callbackRequested ? now.toISOString() : null, purpose: 'study_download', privacyPolicy: '/confidentialite/' },
       document: { version: study.version, slideCount: study.slideCount, pdfUrl: study.pdfUrl },
       followUp: { status: 'not_applicable', reason: 'RAMADAN_NO_AUTOMATIC_PROSPECTING' },
-      internalAlert: { status: 'pending', provider: 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS },
+      internalAlert: {
+        status: 'pending', provider: 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
+        attempts: 1, lastAttemptAt: now.toISOString(),
+        nextAttemptAt: new Date(now.getTime() + 5 * 60 * 1000).toISOString(),
+      },
       downloadEmail: { status: 'not_sent', reason: 'IMMEDIATE_BROWSER_DOWNLOAD' },
     };
     // Durable save comes first. Never claim a successful download for an unsaved lead.

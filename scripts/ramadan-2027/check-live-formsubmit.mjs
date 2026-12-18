@@ -5,11 +5,6 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { lookup } from 'node:dns/promises';
-import { setDefaultResultOrder } from 'node:dns';
-
-setDefaultResultOrder('ipv4first');
-console.log(JSON.stringify({ formsubmitAddresses: await lookup('formsubmit.co', { all: true }) }));
 
 const release = resolve(process.argv[2] || '.');
 const { default: handler } = await import(pathToFileURL(join(release, 'api/contact.js')));

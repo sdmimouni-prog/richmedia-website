@@ -1,5 +1,6 @@
 import http from 'node:http';
 import contactHandler from '../api/contact.js';
+import { processRamadanNotificationQueue } from '../api/ramadan-notification-queue.js';
 
 const host = process.env.CONTACT_API_HOST || '127.0.0.1';
 const port = Number.parseInt(process.env.CONTACT_API_PORT || '8787', 10);
@@ -47,11 +48,26 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+let notificationRetryRunning = false;
+const retryNotifications = async () => {
+  if (notificationRetryRunning) return;
+  notificationRetryRunning = true;
+  try {
+    const result = await processRamadanNotificationQueue();
+    if (result.claimed) console.log(`[ramadan-notifications] ${JSON.stringify(result)}`);
+  } catch { console.error('[ramadan-notifications] retry failed; pending notifications retained'); }
+  finally { notificationRetryRunning = false; }
+};
+const notificationRetryInterval = setInterval(retryNotifications, 60000);
+notificationRetryInterval.unref();
+
 server.listen(port, host, () => {
   console.log(`Richmedia contact API listening on http://${host}:${port}`);
+  void retryNotifications();
 });
 
 const shutdown = () => {
+  clearInterval(notificationRetryInterval);
   server.close(() => process.exit(0));
 };
 

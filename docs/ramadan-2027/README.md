@@ -16,6 +16,7 @@ La page est développée dans le dépôt `sdmimouni-prog/richmedia-website`, sur
 | `src/styles/ramadan-2027.css` | Styles limités à cette landing page |
 | `src/scripts/ramadan-2027.ts` | Validation, téléchargement, succès, UTM, galerie, sticky et neuf événements |
 | `api/ramadan-2027.js` | Enregistrement confirmé, notifications FormSubmit et déduplication |
+| `api/ramadan-notification-queue.js` | Reprise persistante des notifications FormSubmit en échec |
 | `api/ramadan-validation.js` | Validation partagée client/serveur, listes et attribution |
 | `public/assets/richmedia-ramadan-2027/` | Images WebP, Open Graph et manifeste central `study.json` |
 | `public/downloads/how-to-win-ramadan-2027-richmedia.pdf` | Copie exacte du PDF fourni |
@@ -48,7 +49,7 @@ Ce fichier de leads est réservé aux essais. Les tests automatisés simulent le
 
 - Les notifications Ramadan utilisent **FormSubmit**, sans clé API : destinataire principal `sd.mimouni@richmedia.ma`, copie `_cc` à `t.elabbadi@richmedia.ma`, réponse directe à l’adresse professionnelle du demandeur. Aucun autre destinataire n’est ajouté. Les autres formulaires conservent leur configuration existante.
 - `CONTACT_LEADS_FILE` conserve chaque demande avant l’appel FormSubmit. Le statut de l’envoi est enregistré ; une réponse HTTP 200 sans `success: true` n’est pas considérée comme un envoi réussi.
-- Le PDF est téléchargé immédiatement dans le navigateur. Aucun email de téléchargement au visiteur n’est annoncé : l’autoréponse FormSubmit n’est pas disponible en AJAX. En cas de panne FormSubmit, la demande reste sauvegardée et le téléchargement reste accessible.
+- Le PDF est téléchargé immédiatement dans le navigateur. Aucun email de téléchargement au visiteur n’est annoncé : l’autoréponse FormSubmit n’est pas disponible en AJAX. En cas de panne FormSubmit, la demande reste sauvegardée et le téléchargement reste accessible. Le serveur API retente les notifications en arrière-plan, avec délais croissants de 5 minutes à 6 heures. Les reprises sont protégées contre deux workers concurrents. FormSubmit ne fournit pas de clé d’idempotence : une réponse perdue après un envoi accepté peut entraîner un email en double.
 - WhatsApp utilise le numéro de la configuration Richmedia : `+212661172885`. Aucun message n’a été envoyé pendant la recette.
 - Le rendez-vous mène au contact existant avec un message Ramadan et le sujet « Stratégie digitale » préremplis. Aucun calendrier de réservation n’était configuré dans ce parcours.
 - Configurer et vérifier les conversions selon [tracking.md](tracking.md). Les tags et campagnes publicitaires externes n’ont pas été modifiés.
@@ -60,7 +61,7 @@ Ce fichier de leads est réservé aux essais. Les tests automatisés simulent le
 npm run check
 npm run build
 npm install --prefix /tmp/richmedia-ramadan-qa --ignore-scripts --no-audit --no-fund jsdom esbuild
-node --test scripts/ramadan-2027/verify-leads.test.mjs scripts/ramadan-2027/verify-client.test.mjs
+node --test scripts/ramadan-2027/verify-leads.test.mjs scripts/ramadan-2027/verify-client.test.mjs scripts/ramadan-2027/verify-notifications.test.mjs
 node scripts/ramadan-2027/verify-build.mjs
 ```
 
