@@ -5,6 +5,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { lookup } from 'node:dns/promises';
+import { setDefaultResultOrder } from 'node:dns';
+
+setDefaultResultOrder('ipv4first');
+console.log(JSON.stringify({ formsubmitAddresses: await lookup('formsubmit.co', { all: true }) }));
 
 const release = resolve(process.argv[2] || '.');
 const { default: handler } = await import(pathToFileURL(join(release, 'api/contact.js')));
@@ -13,7 +18,12 @@ process.env.CONTACT_LEADS_FILE = join(folder, 'test-leads.ndjson');
 delete process.env.RESEND_API_KEY;
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (...args) => {
-  const response = await originalFetch(...args);
+  let response;
+  try { response = await originalFetch(...args); }
+  catch (error) {
+    console.log(JSON.stringify({ provider: 'FormSubmit', error: error.name, cause: error.cause?.code, message: error.message }));
+    throw error;
+  }
   const result = await response.clone().json().catch(() => ({}));
   console.log(JSON.stringify({ provider: 'FormSubmit', httpStatus: response.status, success: result.success, message: String(result.message || '').slice(0, 250) }));
   return response;
