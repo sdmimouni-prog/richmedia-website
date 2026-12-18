@@ -12,4 +12,4 @@ const { name, alt, width = 1600, height = 900, sizes = '(max-width: 760px) 100vw
 const base = '/assets/richmedia-ramadan-2027';
 const large = name === 'hero' ? 1400 : 1600;
 ---
-<img class={className} src={`${base}/${name}-${large}.webp`} srcset={`${base}/${name}-800.webp 800w, ${base}/${name}-${large}.webp ${large}w`} sizes={sizes} width={width} height={height} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : 'auto'} />
+<img class={className} src={`${base}/${name}-${large}.webp`} srcset={`${base}/${name}-800.webp 800w, ${base}/${name}-${large}.webp ${large}w${name === 'hero' ? `, ${base}/hero-1800.webp 1800w, ${base}/hero-3200.webp 3200w` : ''}`} sizes={sizes} width={width} height={height} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : 'auto'} />

@@ -13,15 +13,15 @@ const study = JSON.parse(await readFile(new URL('../../public/assets/richmedia-r
 const bundle = await build({entryPoints:[new URL('../../src/scripts/ramadan-2027.ts',import.meta.url).pathname],bundle:true,write:false,format:'iife',globalName:'Ramadan',platform:'browser'});
 const tick = () => new Promise(resolve => setTimeout(resolve,0));
 const accepted = {analytics:true,marketing:true};
-const validResult = {ok:true,leadSaved:true,leadId:'test-id',firstName:'Camille',pdfUrl:study.pdfUrl,pdfFilename:study.pdfFilename,documentVersion:study.version,emailSent:false};
+const validResult = {ok:true,leadSaved:true,leadId:'test-id',firstName:'Camille',pdfUrl:'/api/ramadan-2027/download?token='+'a'.repeat(64),downloadExpiresAt:new Date(Date.now()+1800000).toISOString(),pdfFilename:study.pdfFilename,documentVersion:study.version,emailSent:false};
 function page({consent,session={},result=validResult,status=200,config=study}={}) {
   const dom = new JSDOM(html,{url:'https://www.richmedia.ma/insights/how-to-win-ramadan-2027/?utm_source=linkedin&utm_medium=paid_social&utm_campaign=ramadan_2027&utm_content=cover&utm_term=fmcg',runScripts:'outside-only'});
   const w=dom.window, requests=[], downloads=[];
   if(consent) w.localStorage.setItem('richmedia_cookie_consent_v1',JSON.stringify(consent));
   for(const [key,value] of Object.entries(session)) w.sessionStorage.setItem(key,value);
-  w.matchMedia=()=>({matches:false}); w.CSS={escape:s=>s}; w.AbortSignal=AbortSignal;
+  w.matchMedia=()=>({matches:false,addEventListener(){}}); w.CSS={escape:s=>s}; w.AbortSignal=AbortSignal;
   w.IntersectionObserver=class { constructor(fn){this.fn=fn;} observe(){} unobserve(){} disconnect(){} };
-  w.HTMLElement.prototype.scrollTo=function(){};
+  w.HTMLElement.prototype.scrollTo=function(){};w.HTMLElement.prototype.scrollIntoView=function(){};
   w.HTMLAnchorElement.prototype.click=function(){downloads.push(this.getAttribute('href'));};
   w.document.addEventListener('click',event=>{if(event.target.closest('a')) event.preventDefault();});
   w.fetch=async(_url,options)=>{
@@ -32,7 +32,7 @@ function page({consent,session={},result=validResult,status=200,config=study}={}
   w.eval(bundle.outputFiles[0].text+';Ramadan.initRamadanPage();');
   const $=selector=>w.document.querySelector(selector);
   const fill=()=>{
-    for(const [id,value] of Object.entries({'r-name':'Camille Recette','r-email':'recette@example.com','r-company':'Test local','r-role':'Directeur Marketing','r-sector':'FMCG / Produits de grande consommation','r-phone':'+212600000000'})) $(`#${id}`).value=value;
+    for(const [id,value] of Object.entries({'r-name':'Camille Recette','r-email':'recette@example.com','r-company':'Test local','r-sector':'FMCG / Produits de grande consommation','r-phone':'+212600000000'})) $(`#${id}`).value=value;
     $('#r-callback').checked=true;$('#r-callback').dispatchEvent(new w.Event('change'));
   };
   const submit=async()=>{$('[data-ramadan-form]').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();};
@@ -42,7 +42,7 @@ function page({consent,session={},result=validResult,status=200,config=study}={}
 
 test('A rejected consent still permits the functional download without advertising events',async()=>{
   const p=page({consent:{analytics:false,marketing:false}});p.fill();await p.submit();
-  assert.equal(p.requests.length,1);assert.deepEqual(p.downloads,[study.pdfUrl]);assert.deepEqual(p.events(),[]);p.close();
+  assert.equal(p.requests.length,1);assert.deepEqual(p.downloads,[validResult.pdfUrl]);assert.deepEqual(p.events(),[]);p.close();
 });
 test('Confirmed success preserves attribution, personalizes, and emits conversion only once',async()=>{
   const p=page({consent:accepted});p.fill();p.$('#r-name').dispatchEvent(new p.w.FocusEvent('focusin',{bubbles:true}));p.$('#r-email').dispatchEvent(new p.w.FocusEvent('focusin',{bubbles:true}));await p.submit();
@@ -70,7 +70,7 @@ test('Direct FormSubmit delivery never blocks the PDF and records the provider r
     return originalFetch(url,options);
   };
   p.fill();await p.submit();
-  assert.deepEqual(p.downloads,[study.pdfUrl]);assert.equal(p.requests.length,1);
+  assert.deepEqual(p.downloads,[validResult.pdfUrl]);assert.equal(p.requests.length,1);
   assert.equal(p.requests[0].notificationTransport,'browser');
   acceptDelivery();await tick();await tick();
   assert.equal(p.requests[1].notificationStatus,'accepted');p.close();
@@ -86,9 +86,9 @@ test('Consent changes enable future events and all commercial links use dedicate
   for(const name of ['whatsapp_click','meeting_click','contact_click']){p.$(`[data-ramadan-event="${name}"]`).dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().filter(e=>e.event===`ramadan_2027_${name}`).length,1);}
   p.w.dispatchEvent(new p.w.CustomEvent('richmedia:consent-updated',{detail:{analytics:false,marketing:false}}));const count=p.events().length;p.$('[data-ramadan-event="contact_click"]').dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true}));assert.equal(p.events().length,count);p.close();
 });
-test('Replacing the manifest updates the document promise and download without rebuilding HTML',async()=>{
+test('Replacing the manifest updates the edition without exposing a permanent download URL',async()=>{
   const next={...study,version:'final-30-test',slideCount:30,creativeConceptsAvailable:true,pdfUrl:'/downloads/ramadan-final-test.pdf'};
-  const p=page({config:next});await tick();await tick();assert.equal(p.$('[data-study-count]').textContent,'30');assert.match(p.$('[data-edition-note]').textContent,/cinq concepts créatifs détaillés/);assert.equal(p.$('[data-redownload]').getAttribute('href'),next.pdfUrl);p.close();
+  const p=page({config:next});await tick();await tick();assert.equal(p.$('[data-study-count]').textContent,'30');assert.match(p.$('[data-edition-note]').textContent,/Découvrez cinq pistes créatives/);assert.equal(p.$('[data-redownload]').getAttribute('href'),'#telecharger');p.close();
 });
 test('The existing cookie loader loads GTM once with marketing-only consent, without GA4',()=>{
   const dom=new JSDOM(html,{url:'https://www.richmedia.ma/',runScripts:'outside-only'});const w=dom.window;
@@ -97,4 +97,49 @@ test('The existing cookie loader loads GTM once with marketing-only consent, wit
   assert.ok(consentScript);w.eval(consentScript.textContent);
   assert.equal(w.document.querySelectorAll('#richmedia-gtm').length,1);assert.equal(w.document.querySelectorAll('#richmedia-ga4').length,0);
   w.document.querySelector('[data-cookie-modal-accept]').click();assert.equal(w.document.querySelectorAll('#richmedia-gtm').length,1);dom.window.close();
+});
+
+test('An expired saved grant offers renewal and never exposes an old static PDF',async()=> {
+  const session={richmedia_ramadan_2027_receipt:JSON.stringify({leadId:'expired',version:study.version,pdfUrl:validResult.pdfUrl,downloadExpiresAt:new Date(Date.now()-1000).toISOString()})};
+  const p=page({session});await tick();
+  assert.equal(p.$('[data-redownload]').hidden,true);assert.equal(p.$('[data-renew-access]').hidden,false);
+  assert.match(p.$('[data-access-status]').textContent,/expiré/);
+  p.$('[data-renew-access]').click();assert.equal(p.$('[data-ramadan-form]').hidden,false);
+  p.fill();await p.submit();assert.equal(p.downloads.length,1);p.close();
+});
+test('Legacy static links and missing expiry cannot be accepted as download grants',async()=> {
+  for(const result of [{...validResult,pdfUrl:'/downloads/how-to-win-ramadan-2027-richmedia.pdf'},{...validResult,downloadExpiresAt:undefined}]) {
+    const p=page({result});p.fill();await p.submit();assert.equal(p.downloads.length,0);assert.equal(p.$('[data-download-success]').hidden,true);p.close();
+  }
+});
+test('A double click during submission sends one request',async()=> {
+  const p=page();p.fill();await Promise.all([p.submit(),p.submit()]);assert.equal(p.requests.length,1);assert.equal(p.downloads.length,1);p.close();
+});
+test('Touch pinch, pan, fit reset, swipe and rotation maintain explicit zoom state',async()=> {
+  const zoomBundle=await build({entryPoints:[new URL('../../src/scripts/ramadan-slide-zoom.ts',import.meta.url).pathname],bundle:true,write:false,format:'iife',globalName:'Zoom',platform:'browser'});
+  const dom=new JSDOM('<div id="stage"><img></div><button></button>',{runScripts:'outside-only'});const w=dom.window;
+  const stage=w.document.querySelector('div'),image=w.document.querySelector('img'),button=w.document.querySelector('button');let resize;const navigations=[];
+  w.ResizeObserver=class{constructor(fn){resize=fn;}observe(){}};stage.setPointerCapture=()=>{};
+  for(const [el,width,height] of [[stage,390,650],[image,390,219]]){Object.defineProperty(el,'clientWidth',{value:width});Object.defineProperty(el,'clientHeight',{value:height});}
+  stage.getBoundingClientRect=()=>({left:0,top:0,width:390,height:650});
+  w.eval(zoomBundle.outputFiles[0].text+';window.ZoomTest=Zoom;');w.ZoomTest.initSlideZoom(stage,image,button,direction=>navigations.push(direction));
+  const pointer=(type,id,x,y)=>{const event=new w.Event(type);Object.assign(event,{pointerId:id,clientX:x,clientY:y,pointerType:'touch'});stage.dispatchEvent(event);};
+  pointer('pointerdown',1,100,300);pointer('pointerdown',2,200,300);pointer('pointermove',2,400,300);
+  assert.match(image.style.transform,/scale\(3\)/);assert.equal(button.disabled,false);
+  pointer('pointerup',2,400,300);pointer('pointermove',1,150,300);assert.ok(!image.style.transform.includes('translate(0px'));pointer('pointerup',1,150,300);assert.deepEqual(navigations,[]);
+  button.click();assert.match(image.style.transform,/scale\(1\)/);assert.equal(button.disabled,true);
+  pointer('pointerdown',1,300,300);pointer('pointerup',1,100,300);assert.deepEqual(navigations,[1]);
+  pointer('pointerdown',1,100,300);pointer('pointerup',1,300,300);assert.deepEqual(navigations,[1,-1]);
+  stage.dispatchEvent(new w.MouseEvent('dblclick'));assert.match(image.style.transform,/scale\(2\)/);resize();assert.match(image.style.transform,/scale\(1\)/);
+  dom.window.close();
+});
+
+test('The mobile sticky never covers a visible form and returns below it',()=> {
+  const p=page();
+  p.$('[data-first-cta]').getBoundingClientRect=()=>({bottom:-100});
+  p.$('#telecharger').getBoundingClientRect=()=>({top:100,bottom:910});
+  p.w.dispatchEvent(new p.w.Event('scroll'));assert.equal(p.$('[data-mobile-sticky]').hidden,true);
+  p.$('#telecharger').getBoundingClientRect=()=>({top:-1000,bottom:-100});
+  p.w.dispatchEvent(new p.w.Event('scroll'));assert.equal(p.$('[data-mobile-sticky]').hidden,false);
+  p.close();
 });

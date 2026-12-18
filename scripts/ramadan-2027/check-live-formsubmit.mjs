@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 const release = resolve(process.argv[2] || '.');
 const { default: handler } = await import(pathToFileURL(join(release, 'api/contact.js')));
+const { handleRamadanDownload } = await import(pathToFileURL(join(release, 'api/ramadan-download.js')));
 const { processRamadanNotificationQueue } = await import(pathToFileURL(join(release, 'api/ramadan-notification-queue.js')));
 const folder = await mkdtemp(join(tmpdir(), 'richmedia-ramadan-live-check-'));
 process.env.CONTACT_LEADS_FILE = join(folder, 'test-leads.ndjson');
@@ -35,7 +36,7 @@ try {
       _form: 'ramadan_2027_playbook', submissionId: randomUUID(),
       fullName: 'TEST TECHNIQUE — formulaire Ramadan', email: 'sd.mimouni@richmedia.ma',
       company: 'Richmedia — TEST de mise en production, aucun prospect',
-      role: 'Autre', sector: 'Autre', callbackRequested: false,
+      sector: 'Autre', callbackRequested: false,
       startedAt: String(Date.now() - 5000), utm_source: 'verification_technique',
     },
   };
@@ -49,7 +50,10 @@ try {
   assert.deepEqual(rows[0].internalAlert.to, ['sd.mimouni@richmedia.ma', 't.elabbadi@richmedia.ma']);
   assert.equal(rows[0].internalAlert.provider, 'formsubmit');
   assert.equal(rows[0].internalAlert.status, 'sent', 'FormSubmit did not accept the notification');
-  const pdf = await readFile(join(release, payload.pdfUrl));
+  let pdf;
+  const downloadResponse = {setHeader(){},end(value){pdf=value;}};
+  await handleRamadanDownload({method:'GET',url:payload.pdfUrl},downloadResponse);
+  assert.equal(downloadResponse.statusCode,200);
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   console.log(JSON.stringify({ ok: true, isolatedLeadSaved: true, notificationAccepted: true, recipients: rows[0].internalAlert.to, pdfBytes: pdf.length }));
 } finally {

@@ -1,10 +1,11 @@
+import { initSlideZoom } from './ramadan-slide-zoom';
 import initialStudy from '../../public/assets/richmedia-ramadan-2027/study.json';
 import { UTM_KEYS, validateRamadanLead } from '../../api/ramadan-validation.js';
 
 type Study = typeof initialStudy;
 type Consent = { analytics: boolean; marketing: boolean };
-type Receipt = { leadId: string; version: string };
-type Result = { notification?: { endpoint: string; fields: Record<string,string> }; ok?: boolean; leadSaved?: boolean; leadId?: string; firstName?: string; emailSent?: boolean; pdfUrl?: string; pdfFilename?: string; documentVersion?: string; errors?: Record<string,string>; message?: string };
+type Receipt = { leadId: string; version: string; pdfUrl: string; downloadExpiresAt: string };
+type Result = { notification?: { endpoint: string; fields: Record<string,string> }; ok?: boolean; leadSaved?: boolean; leadId?: string; firstName?: string; emailSent?: boolean; pdfUrl?: string; downloadExpiresAt?: string; pdfFilename?: string; documentVersion?: string; errors?: Record<string,string>; message?: string };
 const PREFIX = 'richmedia_ramadan_2027_';
 
 export function initRamadanPage() {
@@ -45,6 +46,9 @@ export function initRamadanPage() {
   let submissionId = storage.get('submission');
   if (!submissionId) { submissionId = crypto.randomUUID(); storage.set('submission',submissionId); }
   const params = new URLSearchParams(window.location.search);
+  if (params.get('acces') === 'renouveler') {
+    storage.set('receipt','null'); submissionId=crypto.randomUUID(); storage.set('submission',submissionId);
+  }
   const attribution:Record<string,string> = {};
   let storedAttribution:Record<string,string> = {};
   try { storedAttribution = JSON.parse(storage.get('attribution') || '{}'); } catch { /* Optional. */ }
@@ -57,12 +61,15 @@ export function initRamadanPage() {
   const submitLabel = query<HTMLElement>('[data-submit-label]');
   const panel = query<HTMLElement>('#telecharger');
   const sticky = query<HTMLAnchorElement>('[data-mobile-sticky]');
-  let formVisible = false;
-  let firstCtaPassed = false;
-  const syncSticky = () => { sticky.hidden = completed || formVisible || !firstCtaPassed; };
+  const syncSticky = () => {
+    const panelRect = panel.getBoundingClientRect();
+    const firstCta = query<HTMLElement>('[data-first-cta]').getBoundingClientRect();
+    sticky.hidden = completed || (panelRect.top < window.innerHeight && panelRect.bottom > 85) || firstCta.bottom >= 85;
+  };
+  window.addEventListener('scroll',syncSticky,{passive:true});
+  window.addEventListener('resize',syncSticky);
+  syncSticky();
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { formVisible = entry.isIntersecting; syncSticky(); },{ rootMargin:'-85px 0px 0px 0px' }).observe(panel);
-    new IntersectionObserver(([entry]) => { firstCtaPassed = entry.boundingClientRect.top < 0 && !entry.isIntersecting; syncSticky(); }).observe(query('[data-first-cta]'));
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); observer.unobserve(entry.target); }
     }),{threshold:.25});
@@ -96,7 +103,7 @@ export function initRamadanPage() {
   });
   form.addEventListener('input', event => { const name = (event.target as HTMLInputElement).name; if (name) clearError(name); });
 
-  const safePdf = (path:string) => /^\/downloads\/[a-z0-9-]+\.pdf$/.test(path);
+  const safePdf = (path:string) => /^\/api\/ramadan-2027\/download\?token=[a-f0-9]{64}$/.test(path);
   let receipt:Receipt | null = null;
   const showSuccess = (result?:Result) => {
     completed = true;
@@ -106,16 +113,17 @@ export function initRamadanPage() {
     query<HTMLElement>('[data-success-title]').textContent = result?.firstName ? `Bonne lecture, ${result.firstName} !` : 'Bonne lecture !';
     query<HTMLElement>('[data-email-confirmation]').hidden = result?.emailSent !== true;
     const link = query<HTMLAnchorElement>('[data-redownload]');
-    link.href = result?.pdfUrl && safePdf(result.pdfUrl) ? result.pdfUrl : study.pdfUrl;
+    link.href = result?.pdfUrl && safePdf(result.pdfUrl) ? result.pdfUrl : receipt?.pdfUrl || '#telecharger';
+    syncAccess();
     link.download = result?.pdfFilename || study.pdfFilename;
     syncSticky();
   };
   const download = (result:Result) => {
-    if (!result.pdfUrl || !safePdf(result.pdfUrl)) return;
+    if (!result.pdfUrl || !safePdf(result.pdfUrl) || !(Date.parse(result.downloadExpiresAt || '') > Date.now())) return;
     const link = document.createElement('a');
     link.href=result.pdfUrl;
     link.download=result.pdfFilename || study.pdfFilename;
-    link.rel='noopener';
+    link.rel='noopener noreferrer';
     document.body.append(link); link.click(); link.remove();
     if (receipt) track('download',{},receipt.leadId);
   };
@@ -158,11 +166,11 @@ export function initRamadanPage() {
     try {
       const response = await fetch('/api/contact', { method:'POST', headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body, signal:AbortSignal.timeout(45000) });
       const result:Result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
-      if (!response.ok || response.redirected || result.ok!==true || result.leadSaved!==true || !result.leadId || !result.pdfUrl || !safePdf(result.pdfUrl)) {
+      if (!response.ok || response.redirected || result.ok!==true || result.leadSaved!==true || !result.leadId || !result.pdfUrl || !safePdf(result.pdfUrl) || !(Date.parse(result.downloadExpiresAt || '') > Date.now())) {
         if (result.errors) displayErrors(result.errors);
         throw new Error(result.message || 'L’enregistrement n’a pas abouti. Merci de réessayer.');
       }
-      receipt = {leadId:result.leadId,version:result.documentVersion || study.version};
+      receipt = {leadId:result.leadId,version:result.documentVersion || study.version,pdfUrl:result.pdfUrl,downloadExpiresAt:result.downloadExpiresAt!};
       storage.set('receipt',JSON.stringify(receipt));
       track('lead',{},receipt.leadId);
       if (callback.checked) track('callback_request',{},receipt.leadId);
@@ -171,21 +179,39 @@ export function initRamadanPage() {
       download(result);
       form.reset();
       query<HTMLElement>('[data-success-title]').focus({preventScroll:true});
+      panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
     } catch (error) {
       setStatus('error',error instanceof Error && error.name!=='TimeoutError' ? error.message : 'La connexion a pris trop de temps. Réessayez : votre demande ne sera pas enregistrée deux fois.');
     } finally {
       submitting=false; submit.disabled=false; submit.removeAttribute('aria-busy'); submitLabel.textContent='Télécharger le guide gratuitement';
     }
   });
-  query('[data-redownload]').addEventListener('click', () => { if (receipt) track('download',{},receipt.leadId); });
+  function syncAccess() {
+    const expired = !receipt || !(Date.parse(receipt.downloadExpiresAt) > Date.now());
+    query<HTMLElement>('[data-redownload]').hidden = expired;
+    query<HTMLElement>('[data-renew-access]').hidden = !expired;
+    query('[data-access-status]').textContent = expired ? 'Votre accès de 30 minutes a expiré. Demandez un nouvel accès gratuit.' : 'Votre accès au PDF est valable 30 minutes. Vous pouvez le télécharger à nouveau pendant cette période.';
+    return !expired;
+  }
+  query('[data-renew-access]').addEventListener('click', () => {
+    completed = false; receipt = null; storage.set('receipt','null');
+    submissionId = crypto.randomUUID(); storage.set('submission',submissionId);
+    form.hidden = false; query<HTMLElement>('[data-download-intro]').hidden = false;
+    query<HTMLElement>('[data-download-success]').hidden = true;
+    phone.required = callback.checked; syncSticky();
+    query<HTMLInputElement>('#r-name').focus();
+  });
+  query('[data-redownload]').addEventListener('click', event => { if (!syncAccess()) { event.preventDefault(); return; } if (receipt) track('download',{},receipt.leadId); });
+  window.addEventListener('focus', () => { if (completed) syncAccess(); });
+  setInterval(() => { if (completed) syncAccess(); },30000);
   root.querySelectorAll<HTMLElement>('[data-ramadan-event]').forEach(link => link.addEventListener('click',()=>track(link.dataset.ramadanEvent!)));
   root.querySelectorAll<HTMLAnchorElement>('a[href="#telecharger"]').forEach(link=>link.addEventListener('click',()=> {
     if (!completed) (form.elements.namedItem('fullName') as HTMLInputElement).focus({preventScroll:true});
   }));
-  try { receipt=JSON.parse(storage.get('receipt') || 'null'); if (receipt?.leadId) showSuccess(); } catch { receipt=null; }
+  try { receipt=JSON.parse(storage.get('receipt') || 'null'); if (receipt?.leadId && safePdf(receipt.pdfUrl || '') && params.get('acces') !== 'renouveler') showSuccess(); } catch { receipt=null; }
 
   const updateEdition = (next:Study) => {
-    if (!safePdf(next.pdfUrl) || next.campaignId!==initialStudy.campaignId) return;
+    if (next.campaignId!==initialStudy.campaignId) return;
     // Six preview slots remain stable; their images, labels and alt text are replaceable.
     study={...next,previews:next.previews?.length===initialStudy.previews.length ? next.previews : initialStudy.previews};
     root.querySelectorAll<HTMLElement>('[data-slide]').forEach((slide,index)=> {
@@ -199,9 +225,7 @@ export function initRamadanPage() {
       root.querySelector(`[data-gallery-dot="${index}"]`)!.setAttribute('aria-label',`Voir l’aperçu ${index+1} : ${preview.title}`);
     });
     root.querySelectorAll('[data-study-count]').forEach(el=> { el.textContent=String(next.slideCount); });
-    query('[data-edition-note]').textContent=next.creativeConceptsAvailable
-      ? `Cette édition de ${next.slideCount} slides comprend les cinq concepts créatifs détaillés.`
-      : `Cette édition de ${next.slideCount} slides présente cinq pistes créatives. Les fiches détaillées des concepts ne sont pas incluses dans ce PDF.`;
+    query('[data-edition-note]').textContent='Découvrez cinq pistes créatives inspirées de véritables habitudes marocaines pour imaginer une campagne Ramadan qui se démarque.';
     if (next.creativeConceptsAvailable) {
       query('[data-creative-summary]').textContent='Cinq concepts créatifs imaginés par Richmedia à partir d’insights marocains.';
       query('[data-creative-description]').textContent='Pour cette édition, nos équipes créatives ont imaginé cinq campagnes originales inspirées de véritables habitudes marocaines.';
@@ -209,9 +233,18 @@ export function initRamadanPage() {
       query('[data-creative-cta]').textContent='Découvrir les concepts créatifs ↓';
       query('[data-final-heading]').textContent='On a imaginé cinq campagnes pour Ramadan 2027. Et si la sixième était la vôtre ?';
     }
-    const redownload=query<HTMLAnchorElement>('[data-redownload]'); redownload.href=study.pdfUrl;redownload.download=study.pdfFilename;
+    const redownload=query<HTMLAnchorElement>('[data-redownload]'); redownload.download=study.pdfFilename;
   };
   fetch(root.dataset.studyConfig!,{cache:'no-store'}).then(response=>response.ok ? response.json() : null).then(config=> { if(config) updateEdition(config); }).catch(()=> { /* Built-in edition stays usable. */ });
+
+  const chapterMedia = matchMedia('(max-width: 600px)');
+  const chapters = Array.from(root.querySelectorAll<HTMLDetailsElement>('[data-chapter]'));
+  const syncChapters = () => chapters.forEach((chapter,index) => { chapter.open = !chapterMedia.matches || index === 0; chapter.querySelector('summary')!.tabIndex = chapterMedia.matches ? 0 : -1; });
+  chapterMedia.addEventListener('change',syncChapters); syncChapters();
+  chapters.forEach(chapter => chapter.addEventListener('toggle', () => {
+    if (!chapterMedia.matches && !chapter.open) chapter.open = true;
+    if (chapterMedia.matches && chapter.open) chapters.forEach(other => { if (other !== chapter) other.open = false; });
+  }));
 
   // Native horizontal scrolling provides touch swipes without a carousel dependency.
   const trackElement=query<HTMLElement>('[data-gallery-track]');
@@ -222,7 +255,6 @@ export function initRamadanPage() {
   const dialog=query<HTMLDialogElement>('[data-slide-dialog]');
   const dialogImage=query<HTMLImageElement>('[data-dialog-image]');
   let current=0, enlarged=0, galleryVisible=false;
-  let returnFocus:HTMLElement | null=null;
   const sample=()=> { if(galleryVisible) track('sample_view',{sample_number:current+1},`${study.version}_${current}`); };
   const syncGallery=()=> {
     current=Math.max(0,Math.min(slides.length-1,Math.round(trackElement.scrollLeft/(trackElement.clientWidth+24))));
@@ -231,7 +263,7 @@ export function initRamadanPage() {
     dots.forEach((dot,i)=>i===current ? dot.setAttribute('aria-current','true') : dot.removeAttribute('aria-current'));
     sample();
   };
-  const navigate=(index:number)=>trackElement.scrollTo({left:Math.max(0,Math.min(slides.length-1,index))*(trackElement.clientWidth+24),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  const navigate=(index:number, immediate=false)=>trackElement.scrollTo({left:Math.max(0,Math.min(slides.length-1,index))*(trackElement.clientWidth+24),behavior:immediate || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   previous.addEventListener('click',()=>navigate(current-1));next.addEventListener('click',()=>navigate(current+1));
   dots.forEach((dot,index)=>dot.addEventListener('click',()=>navigate(index)));
   trackElement.addEventListener('scroll',syncGallery,{passive:true});
@@ -241,19 +273,21 @@ export function initRamadanPage() {
   if('IntersectionObserver' in window) new IntersectionObserver(([entry])=> {galleryVisible=entry.isIntersecting;sample();},{threshold:.2}).observe(trackElement);
   const setEnlarged=(index:number)=> {
     enlarged=(index+slides.length)%slides.length;
+    zoom.reset();
     const preview=study.previews[enlarged];
     dialogImage.src=`/assets/richmedia-ramadan-2027/${preview.image}-1920.webp`;
     dialogImage.alt=preview.alt;
     query('#slide-dialog-title').textContent=preview.title;
     track('sample_view',{sample_number:enlarged+1},`${study.version}_${enlarged}`);
   };
+  const zoom = initSlideZoom(query<HTMLElement>('[data-dialog-stage]'), dialogImage, query<HTMLButtonElement>('[data-dialog-reset]'), direction => setEnlarged(enlarged+direction));
   root.querySelectorAll<HTMLElement>('[data-enlarge]').forEach(button=>button.addEventListener('click',()=> {
-    returnFocus=button;setEnlarged(Number(button.dataset.enlarge));dialog.showModal();document.documentElement.style.overflow='hidden';
+    setEnlarged(Number(button.dataset.enlarge));dialog.showModal();document.documentElement.style.overflow='hidden';
   }));
   query('[data-dialog-close]').addEventListener('click',()=>dialog.close());
   query('[data-dialog-prev]').addEventListener('click',()=>setEnlarged(enlarged-1));
   query('[data-dialog-next]').addEventListener('click',()=>setEnlarged(enlarged+1));
-  dialog.addEventListener('close',()=> { document.documentElement.style.overflow='';returnFocus?.focus({preventScroll:true}); });
+  dialog.addEventListener('close',()=> { document.documentElement.style.overflow='';zoom.reset();navigate(enlarged,true);slides[enlarged].querySelector('button')?.focus({preventScroll:true}); });
   dialog.addEventListener('click',event=> { if(event.target===dialog) dialog.close(); });
   dialog.addEventListener('keydown',event=> { if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();setEnlarged(enlarged+(event.key==='ArrowRight'?1:-1));} });
   syncGallery();

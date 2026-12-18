@@ -7,3 +7,6 @@ dist/
 .vercel
 tmp/
 audit-screenshots/
+
+# Private campaign documents are transferred directly to the VPS, never to public GitHub.
+/private/

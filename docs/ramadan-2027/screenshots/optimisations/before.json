@@ -1,0 +1,78 @@
+[
+  {
+    "height": 9279,
+    "sections": [
+      {
+        "class": "ramadan-hero",
+        "height": 682
+      },
+      {
+        "class": "ramadan-section insights-section",
+        "height": 745
+      },
+      {
+        "class": "ramadan-section contents-section",
+        "height": 3321
+      },
+      {
+        "class": "ramadan-section creativity-section",
+        "height": 1076
+      },
+      {
+        "class": "ramadan-section methodology-section",
+        "height": 1474
+      },
+      {
+        "class": "ramadan-section founder-section",
+        "height": 690
+      },
+      {
+        "class": "ramadan-final",
+        "height": 436
+      }
+    ],
+    "viewport": [
+      1512,
+      861
+    ],
+    "width": 1512
+  },
+  {
+    "height": 12536,
+    "sections": [
+      {
+        "class": "ramadan-hero",
+        "height": 1744
+      },
+      {
+        "class": "ramadan-section insights-section",
+        "height": 1586
+      },
+      {
+        "class": "ramadan-section contents-section",
+        "height": 3483
+      },
+      {
+        "class": "ramadan-section creativity-section",
+        "height": 1037
+      },
+      {
+        "class": "ramadan-section methodology-section",
+        "height": 1214
+      },
+      {
+        "class": "ramadan-section founder-section",
+        "height": 1142
+      },
+      {
+        "class": "ramadan-final",
+        "height": 634
+      }
+    ],
+    "viewport": [
+      390,
+      844
+    ],
+    "width": 390
+  }
+]

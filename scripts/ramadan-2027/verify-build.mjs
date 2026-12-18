@@ -31,4 +31,8 @@ assert.equal(doc.querySelector('#r-callback').checked,false);
 assert.equal(doc.querySelectorAll('[data-gallery-dot]').length,6);
 assert.ok(!/30 slides|cinq concepts créatifs détaillés/.test(doc.querySelector('.ramadan-page').textContent));
 assert.equal(doc.querySelectorAll('iframe[src*="googletagmanager.com"]').length,0);
+assert.equal(doc.querySelector('#r-role'),null);
+assert.equal(doc.querySelector('#r-sector').required,false);
+assert.ok(!html.includes('/downloads/how-to-win-ramadan'));
+await assert.rejects(access(new URL('downloads/how-to-win-ramadan-2027-richmedia.pdf',base)));
 console.log(JSON.stringify({route,internalLinksAndAssetsChecked:paths.size,h1:1,galleryPreviews:6,seo:'passed',sitemap:'passed',brokenInternalLinks:0},null,2));

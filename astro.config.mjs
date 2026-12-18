@@ -208,6 +208,13 @@ const contactApiDevPlugin = () => ({
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
       const pathname = req.url?.split('?')[0] || '';
+      if (pathname.includes('/private/') || pathname.includes('how-to-win-ramadan-2027-richmedia.pdf')) {
+        res.statusCode = 410; res.end('Accès via le formulaire Ramadan 2027.'); return;
+      }
+      if (pathname === '/api/ramadan-2027/download') {
+        const { handleRamadanDownload } = await import('./api/ramadan-download.js');
+        await handleRamadanDownload(req, res); return;
+      }
       if (pathname !== '/api/contact') {
         next();
         return;
@@ -323,7 +330,7 @@ export default defineConfig({
     locales: ['fr', 'en'],
     routing: { prefixDefaultLocale: false },
   },
-  vite: { plugins: [tailwindcss(), contactApiDevPlugin()] },
+  vite: { server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private/**'] } }, plugins: [tailwindcss(), contactApiDevPlugin()] },
   integrations: [
     mdx(),
     sitemap({

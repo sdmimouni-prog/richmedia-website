@@ -18,7 +18,7 @@ import study from '../../../public/assets/richmedia-ramadan-2027/study.json';
   <div class="gallery-dots" aria-label="Choisir un aperçu">{study.previews.map((preview,index)=><button type="button" data-gallery-dot={index} aria-label={`Voir l’aperçu ${index+1} : ${preview.title}`} aria-current={index===0 ? 'true' : undefined}><span></span></button>)}</div>
   <dialog class="slide-dialog" data-slide-dialog aria-labelledby="slide-dialog-title">
     <div class="dialog-toolbar"><p id="slide-dialog-title">Aperçu de l’étude</p><button type="button" data-dialog-close aria-label="Fermer l’aperçu">Fermer ×</button></div>
-    <div class="dialog-scroll"><img data-dialog-image src={`/assets/richmedia-ramadan-2027/${study.previews[0].image}-1920.webp`} alt={study.previews[0].alt} width="1920" height="1080" loading="lazy" /></div>
-    <div class="dialog-bottom"><button type="button" data-dialog-prev aria-label="Aperçu précédent">← Précédent</button><p>Sur mobile, faites défiler l’image pour lire les détails.</p><button type="button" data-dialog-next aria-label="Aperçu suivant">Suivant →</button></div>
+    <div class="dialog-stage" data-dialog-stage><img data-dialog-image src={`/assets/richmedia-ramadan-2027/${study.previews[0].image}-1920.webp`} alt={study.previews[0].alt} width="1920" height="1080" loading="lazy" draggable="false" /></div>
+    <div class="dialog-bottom"><button type="button" data-dialog-prev aria-label="Aperçu précédent">← Précédent</button><button type="button" data-dialog-reset aria-label="Revenir à la slide entière" disabled>Vue entière</button><button type="button" data-dialog-next aria-label="Aperçu suivant">Suivant →</button></div>
   </dialog>
 </div>

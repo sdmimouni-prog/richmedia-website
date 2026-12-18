@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { handleRamadanDownload } from '../api/ramadan-download.js';
 import contactHandler from '../api/contact.js';
 import { processRamadanNotificationQueue } from '../api/ramadan-notification-queue.js';
 
@@ -20,6 +21,11 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.end(JSON.stringify({ ok: true, service: 'richmedia-contact-api' }));
+    return;
+  }
+
+  if (requestUrl.pathname === '/api/ramadan-2027/download') {
+    await handleRamadanDownload(req, res);
     return;
   }
 

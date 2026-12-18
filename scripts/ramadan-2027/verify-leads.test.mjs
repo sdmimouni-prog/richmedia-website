@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import handler from '../../api/contact.js';
-import { PERSONAL_EMAIL_DOMAINS, ROLES, SECTORS, validateRamadanLead } from '../../api/ramadan-validation.js';
+import { PERSONAL_EMAIL_DOMAINS, SECTORS, validateRamadanLead } from '../../api/ramadan-validation.js';
 
 const folder = await mkdtemp(join(tmpdir(),'richmedia-ramadan-tests-'));
 const originalFetch = globalThis.fetch;
@@ -20,7 +20,7 @@ globalThis.fetch=async (url,options) => {
   calls.push({url,...JSON.parse(options.body)});
   return new Response(JSON.stringify(url.includes('formsubmit.co') ? {success:'true'} : {id:'test-email'}),{status:200,headers:{'content-type':'application/json'}});
 };
-const valid = () => ({ _form:'ramadan_2027_playbook', submissionId:randomUUID(), fullName:'Amine Test', email:'amine@acme.example', company:'ACME Test', role:ROLES[1], sector:SECTORS[0], phone:'', startedAt:String(Date.now()-5000), utm_source:'linkedin', utm_medium:'paid_social', utm_campaign:'ramadan_2027', utm_content:'cover', utm_term:'fmcg', referrer:'https://www.linkedin.com/feed/?email=never-store@example.com' });
+const valid = () => ({ _form:'ramadan_2027_playbook', submissionId:randomUUID(), fullName:'Amine Test', email:'amine@acme.example', company:'ACME Test', sector:SECTORS[0], phone:'', startedAt:String(Date.now()-5000), utm_source:'linkedin', utm_medium:'paid_social', utm_campaign:'ramadan_2027', utm_content:'cover', utm_term:'fmcg', referrer:'https://www.linkedin.com/feed/?email=never-store@example.com' });
 async function request(body,{origin='http://127.0.0.1:4327',ip=randomUUID()}={}) {
   let payload;const headers={};
   const req={method:'POST',body,headers:{accept:'application/json','content-type':'application/json',origin,host:'127.0.0.1:4327','x-forwarded-for':ip},socket:{remoteAddress:'127.0.0.1'}};
@@ -31,7 +31,7 @@ const records=async()=> (await readFile(process.env.CONTACT_LEADS_FILE,'utf8')).
 
 try {
   await test('All required fields and the Barometer personal-domain policy are enforced on the server',async()=> {
-    for (const field of ['fullName','email','company','role','sector']) {
+    for (const field of ['fullName','email','company']) {
       const body=valid();delete body[field]; const result=await request(body);
       assert.equal(result.status,422);assert.equal(result.payload.ok,false);assert.ok(result.payload.errors[field]);
     }
@@ -41,6 +41,8 @@ try {
   });
   await test('Callback is optional and a valid phone becomes mandatory only when requested',async()=> {
     assert.equal(validateRamadanLead(valid()).valid,true);
+    assert.equal(validateRamadanLead({...valid(),sector:'',role:'obsolete'}).valid,true);
+    assert.equal('role' in validateRamadanLead({...valid(),role:'obsolete'}).lead,false);
     assert.ok(validateRamadanLead({...valid(),callbackRequested:'true'}).errors.phone);
     assert.ok(validateRamadanLead({...valid(),phone:'abc123'}).errors.phone);
     const result=await request({...valid(),callbackRequested:'true',phone:'+212 600 000 000'});
@@ -51,7 +53,7 @@ try {
   });
   await test('A saved lead retains all UTM fields and sanitized acquisition context, with no false email claim',async()=> {
     const result=await request(valid());assert.equal(result.status,200);assert.equal(result.payload.ok,true);assert.equal(result.payload.emailSent,false);
-    assert.equal(result.payload.firstName,'Amine');assert.equal(result.payload.pdfUrl,'/downloads/how-to-win-ramadan-2027-richmedia.pdf');
+    assert.equal(result.payload.firstName,'Amine');assert.match(result.payload.pdfUrl,/^\/api\/ramadan-2027\/download\?token=[a-f0-9]{64}$/);assert.ok(Date.parse(result.payload.downloadExpiresAt)>Date.now());
     const row=(await records()).find(item=>item.id===result.payload.leadId);
     assert.deepEqual(row.utm,{utm_source:'linkedin',utm_medium:'paid_social',utm_campaign:'ramadan_2027',utm_content:'cover',utm_term:'fmcg'});
     assert.equal(row.referrerHost,'www.linkedin.com');assert.equal(row.acquisitionSource,'linkedin');
@@ -79,11 +81,13 @@ try {
     assert.equal((await records()).filter(row=>row.submissionId===body.submissionId).length,1);
   });
   await test('Browser delivery uses server-validated recipients and authenticates its receipt to the saved submission',async()=> {
-    const body={...valid(),notificationTransport:'browser',_cc:'unrelated@acme.example'};
+    const body={...valid(),notificationTransport:'browser',sector:'',role:'ignored',_cc:'unrelated@acme.example'};
     const result=await request(body);
     assert.equal(result.payload.notification.endpoint,'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma');
     assert.equal(result.payload.notification.fields._cc,'t.elabbadi@richmedia.ma');
     assert.equal(result.payload.notification.fields.email,body.email);
+    assert.equal(result.payload.notification.fields.Fonction,undefined);
+    assert.equal(result.payload.notification.fields.Secteur,'Non renseigné');
     const receipt={_form:body._form,submissionId:body.submissionId,leadId:result.payload.leadId,notificationStatus:'accepted'};
     assert.equal((await request({...receipt,submissionId:randomUUID()})).status,404);
     assert.equal((await request(receipt)).status,200);

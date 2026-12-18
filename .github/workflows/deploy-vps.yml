@@ -64,6 +64,16 @@ jobs:
           rsync -az --delete -e "ssh $ssh_opts" dist/ "$VPS_USER@$VPS_HOST:$release_path/"
           rsync -az --delete -e "ssh $ssh_opts" api/ "$VPS_USER@$VPS_HOST:$release_path/api/"
           rsync -az --delete -e "ssh $ssh_opts" server/ "$VPS_USER@$VPS_HOST:$release_path/server/"
+          # Migrate the already deployed PDF once, before switching releases.
+          # Future editions must be uploaded directly to private VPS storage, never public GitHub.
+          ssh $ssh_opts "$VPS_USER@$VPS_HOST" "
+            set -e
+            install -d -m 750 -o root -g www-data '$VPS_WEBROOT/shared/private/ramadan-2027'
+            if [ ! -s '$VPS_WEBROOT/shared/private/ramadan-2027/guide.pdf' ]; then
+              install -m 640 -o root -g www-data '$VPS_WEBROOT/current/downloads/how-to-win-ramadan-2027-richmedia.pdf' '$VPS_WEBROOT/shared/private/ramadan-2027/guide.pdf'
+            fi
+            test -s '$VPS_WEBROOT/shared/private/ramadan-2027/guide.pdf'
+          "
 
           ssh $ssh_opts "$VPS_USER@$VPS_HOST" "
             set -e
@@ -150,6 +160,7 @@ jobs:
             printf 'CONTACT_FROM_EMAIL=%s\n' "$(quote_env "$CONTACT_FROM_EMAIL")"
             printf 'RESEND_API_KEY=%s\n' "$(quote_env "$RESEND_API_KEY")"
             printf 'CONTACT_LEADS_FILE=%s/shared/contact-leads.ndjson\n' "$VPS_WEBROOT"
+            printf 'RAMADAN_PRIVATE_PDF=%s/shared/private/ramadan-2027/guide.pdf\n' "$VPS_WEBROOT"
             printf 'PUBLIC_SITE_URL=%s\n' "$(quote_env "$PUBLIC_SITE_URL")"
             printf 'FOLLOW_UP_SCHEDULER_INTERVAL_MS=%s\n' "$FOLLOW_UP_SCHEDULER_INTERVAL_MS"
             printf 'FOLLOW_UP_BATCH_SIZE=%s\n' "$FOLLOW_UP_BATCH_SIZE"
@@ -187,6 +198,20 @@ jobs:
 
           install -d -m 755 /etc/nginx/snippets
           cat > /etc/nginx/snippets/richmedia-contact-api.conf <<EOF
+          # Revoke the old URL at the origin; the final step also checks the CDN.
+          location = /downloads/how-to-win-ramadan-2027-richmedia.pdf {
+            add_header Cache-Control "no-store" always;
+            return 410;
+          }
+          location ^~ /private/ { return 404; }
+          location = /api/ramadan-2027/download {
+            access_log off;
+            proxy_set_header Host \$host;
+            proxy_buffering off;
+            proxy_no_cache 1;
+            proxy_cache_bypass 1;
+            proxy_pass http://127.0.0.1:${CONTACT_API_PORT}/api/ramadan-2027/download;
+          }
           location = /api/contact {
             proxy_http_version 1.1;
             proxy_set_header Host \$host;
@@ -279,14 +304,50 @@ jobs:
             exit 1
           fi
 
+          # Activate the contact/download routes once the API is healthy.
+          # The independent Barometer scheduler must not prevent this reload.
+          nginx -t
+          systemctl reload nginx
+
           if ! systemctl is-active --quiet richmedia-follow-up-scheduler.service; then
             journalctl -u richmedia-follow-up-scheduler.service --no-pager -n 80
             exit 1
           fi
-
-          nginx -t
-          systemctl reload nginx
           REMOTE
 
       - name: Check contact endpoint
-        run: npm run contact:check -- --send-smoke
+        run: npm run contact:check
+
+      - name: Verify private PDF and lead persistence without commercial data
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_WEBROOT: ${{ secrets.VPS_WEBROOT }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/vps_deploy_key" -p "$VPS_PORT" -o IdentitiesOnly=yes "$VPS_USER@$VPS_HOST" \
+            "runuser -u www-data -- node --input-type=module - '$VPS_WEBROOT/current' '$VPS_WEBROOT/shared/private/ramadan-2027/guide.pdf'" < scripts/ramadan-2027/check-deployed-download.mjs
+
+      - name: Verify Ramadan download access controls
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID || vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          set -euo pipefail
+          # Revoke any previously cached public copy after the Nginx change.
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ZONE_ID:-}" ]; then
+            curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data '{"files":["https://richmedia.ma/downloads/how-to-win-ramadan-2027-richmedia.pdf","https://www.richmedia.ma/downloads/how-to-win-ramadan-2027-richmedia.pdf"]}' \
+              | python3 -c 'import json,sys; assert json.load(sys.stdin).get("success") is True'
+          fi
+          for host in richmedia.ma www.richmedia.ma; do
+            code=$(curl -sS -L -o /dev/null -w '%{http_code}' "https://$host/downloads/how-to-win-ramadan-2027-richmedia.pdf")
+            if [ "$code" != 410 ] && [ "$code" != 404 ]; then
+              echo "::error::Old Ramadan PDF is still reachable or revocation failed ($code). Purge the CDN and verify before claiming protection."
+              exit 1
+            fi
+            code=$(curl -sS -L -o /dev/null -w '%{http_code}' "https://$host/api/ramadan-2027/download")
+            test "$code" = 403
+          done

@@ -1,0 +1,210 @@
+[
+  {
+    "ctaBottom": 646,
+    "formBottom": 725,
+    "height": 7004,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "width": 1920,
+    "modal": {
+      "fits": true,
+      "image": [
+        1521.0546875,
+        855.5859375
+      ],
+      "noScroll": true,
+      "stage": [
+        1598,
+        855.59375
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 638,
+    "formBottom": 716,
+    "height": 6928,
+    "viewport": [
+      1512,
+      861
+    ],
+    "width": 1512,
+    "modal": {
+      "fits": true,
+      "image": [
+        1162.875,
+        654.1171875
+      ],
+      "noScroll": true,
+      "stage": [
+        1449.515625,
+        654.1171875
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 642,
+    "formBottom": 721,
+    "height": 6965,
+    "viewport": [
+      1440,
+      900
+    ],
+    "width": 1440,
+    "modal": {
+      "fits": true,
+      "image": [
+        1226.6640625,
+        689.9921875
+      ],
+      "noScroll": true,
+      "stage": [
+        1380.3984375,
+        690
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 626,
+    "formBottom": 705,
+    "height": 7350,
+    "viewport": [
+      1366,
+      768
+    ],
+    "width": 1366,
+    "modal": {
+      "fits": true,
+      "image": [
+        1010.7578125,
+        568.546875
+      ],
+      "noScroll": true,
+      "stage": [
+        1309.359375,
+        568.5546875
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 1495,
+    "formBottom": 1575,
+    "height": 9027,
+    "viewport": [
+      768,
+      1024
+    ],
+    "width": 768,
+    "modal": {
+      "fits": true,
+      "image": [
+        735.2734375,
+        413.5859375
+      ],
+      "noScroll": true,
+      "stage": [
+        735.2734375,
+        804.078125
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 1495,
+    "formBottom": 1587,
+    "height": 9255,
+    "viewport": [
+      430,
+      932
+    ],
+    "width": 430,
+    "modal": {
+      "fits": true,
+      "image": [
+        410.796875,
+        231.0703125
+      ],
+      "noScroll": true,
+      "stage": [
+        410.796875,
+        735.4375
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 1509,
+    "formBottom": 1601,
+    "height": 9397,
+    "viewport": [
+      390,
+      844
+    ],
+    "width": 390,
+    "modal": {
+      "fits": true,
+      "image": [
+        372.3984375,
+        209.46875
+      ],
+      "noScroll": true,
+      "stage": [
+        372.3984375,
+        654.4765625
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  },
+  {
+    "ctaBottom": 1506,
+    "formBottom": 1599,
+    "height": 9559,
+    "viewport": [
+      375,
+      812
+    ],
+    "width": 375,
+    "modal": {
+      "fits": true,
+      "image": [
+        358,
+        201.375
+      ],
+      "noScroll": true,
+      "stage": [
+        358,
+        625.0390625
+      ]
+    },
+    "keyboard": {
+      "closed": true,
+      "synced": true
+    }
+  }
+]

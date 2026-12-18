@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { appendLeadRecordOnce, updateLeadRecords } from './lead-store.js';
 import { RAMADAN_CAMPAIGN, sanitizeAttribution, validateRamadanLead } from './ramadan-validation.js';
 
+import { assertPrivatePdf, grantRamadanDownload } from './ramadan-download.js';
+
 const buckets = new Map();
 const WINDOW_MS = 15 * 60 * 1000;
 export const RAMADAN_NOTIFICATION_EMAILS = ['sd.mimouni@richmedia.ma', 't.elabbadi@richmedia.ma'];
@@ -13,7 +15,7 @@ export async function readRamadanStudy() {
   for (const path of ['../assets/richmedia-ramadan-2027/study.json', '../public/assets/richmedia-ramadan-2027/study.json']) {
     try {
       const study = JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
-      if (study.campaignId !== RAMADAN_CAMPAIGN || !/^\/downloads\/[a-z0-9-]+\.pdf$/.test(study.pdfUrl)) throw new Error('INVALID_STUDY_CONFIG');
+      if (study.campaignId !== RAMADAN_CAMPAIGN || !study.version || !Number.isInteger(study.slideCount)) throw new Error('INVALID_STUDY_CONFIG');
       return study;
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
@@ -54,9 +56,8 @@ export function ramadanNotificationFields(record) {
       name: record.fullName,
       email: record.email,
       Entreprise: record.company,
-      Fonction: record.role,
       Téléphone: record.phone || 'Non renseigné',
-      Secteur: record.sector,
+      Secteur: record.sector || 'Non renseigné',
       'Rappel demandé': record.callbackRequested ? 'Oui — consentement explicite' : 'Non',
       Campagne: record.campaignId,
       'Source d’acquisition': record.acquisitionSource,
@@ -124,9 +125,10 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
     if (!valid) return respond(422, { ok: false, message: 'Merci de vérifier les champs indiqués.', errors });
     if (!uuidPattern.test(String(fields.submissionId || ''))) return respond(400, { ok: false, message: 'Veuillez actualiser la page avant de réessayer.' });
     const study = await readRamadanStudy();
+    await assertPrivatePdf();
     const now = new Date();
     const leadRecord = {
-      type: 'lead', schemaVersion: 2, id: randomUUID(),
+      type: 'lead', schemaVersion: 3, id: randomUUID(),
       submissionId: fields.submissionId, campaignId: RAMADAN_CAMPAIGN,
       formName: 'Téléchargement How to Win Ramadan 2027', language: 'fr',
       submittedAt: now.toISOString(),
@@ -136,12 +138,12 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
       lastName: lead.fullName.split(/\s+/).slice(1).join(' '),
       ...sanitizeAttribution(fields),
       isFmcg: lead.sector === 'FMCG / Produits de grande consommation',
-      qualification: [lead.sector === 'FMCG / Produits de grande consommation' ? 'FMCG' : 'AUTRE_SECTEUR', ...(lead.callbackRequested ? ['RAPPEL_DEMANDE'] : [])],
+      qualification: [lead.sector === 'FMCG / Produits de grande consommation' ? 'FMCG' : lead.sector ? 'AUTRE_SECTEUR' : 'SECTEUR_NON_RENSEIGNE', ...(lead.callbackRequested ? ['RAPPEL_DEMANDE'] : [])],
       consent: { callback: lead.callbackRequested, callbackAt: lead.callbackRequested ? now.toISOString() : null, purpose: 'study_download', privacyPolicy: '/confidentialite/' },
-      document: { version: study.version, slideCount: study.slideCount, pdfUrl: study.pdfUrl },
+      document: { version: study.version, slideCount: study.slideCount },
       followUp: { status: 'not_applicable', reason: 'RAMADAN_NO_AUTOMATIC_PROSPECTING' },
       internalAlert: {
-        status: 'pending', provider: fields.notificationTransport === 'browser' ? 'formsubmit-browser' : 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
+        status: 'pending', provider: process.env.NODE_ENV !== 'production' && process.env.RAMADAN_TEST_MODE === '1' ? 'disabled_test' : fields.notificationTransport === 'browser' ? 'formsubmit-browser' : 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
         attempts: 0, nextAttemptAt: now.toISOString(),
       },
       downloadEmail: { status: 'not_sent', reason: 'IMMEDIATE_BROWSER_DOWNLOAD' },
@@ -151,12 +153,13 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
     if (!saved.ok) return respond(503, { ok: false, message: 'L’enregistrement est momentanément indisponible. Merci de réessayer dans un instant.' });
     if (saved.duplicate && saved.record.email !== lead.email) return respond(409, { ok: false, message: 'Veuillez actualiser la page pour envoyer une nouvelle demande.' });
     const record = saved.record;
+    const download = await grantRamadanDownload(record.id, study.version);
     // The browser sends to FormSubmit after the durable save, as on the existing
     // forms. The worker handles explicit failures without delaying the PDF.
     return respond(200, {
       ok: true, leadSaved: true, leadId: record.id, duplicate: saved.duplicate,
       firstName: lead.fullName.split(/\s+/)[0],
-      pdfUrl: study.pdfUrl, pdfFilename: study.pdfFilename, documentVersion: study.version,
+      ...download, pdfFilename: study.pdfFilename, documentVersion: study.version,
       emailSent: false,
       ...(record.internalAlert.provider === 'formsubmit-browser' && record.internalAlert.status === 'pending' ? { notification: { endpoint: `https://formsubmit.co/ajax/${RAMADAN_NOTIFICATION_EMAILS[0]}`, fields: ramadanNotificationFields(record) } } : {}),
     });

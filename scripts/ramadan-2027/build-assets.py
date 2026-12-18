@@ -19,9 +19,9 @@ source = Path(sys.argv[1])
 pdf = fitz.open(source)
 assert len(pdf) >= 25, 'Expected the reviewed 25-slide edition or a newer edition.'
 
-def slide(number):
+def slide(number, scale=2):
     page = pdf[number - 1]
-    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+    pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
     return Image.frombytes('RGB', [pix.width, pix.height], pix.samples)
 
 def save_variants(image, name, widths=(800, 1600), quality=91):
@@ -51,11 +51,11 @@ for n in [6,7,9,11,16,21]:
     save_variants(pages[n],f'slide-{n:02}',(800,1600,1920),94)
 
 # 01: Landscape digital publication, not an A4 book. Real cover plus two real slides.
-hero = Image.new('RGBA',(1800,1180),(0,0,0,0))
-hero.alpha_composite(perspective_layer(pages[9],hero.size,[(315,60),(1685,195),(1605,925),(245,790)]))
-hero.alpha_composite(perspective_layer(pages[16],hero.size,[(105,175),(1480,105),(1540,880),(160,950)]))
-hero.alpha_composite(perspective_layer(pages[1],hero.size,[(135,385),(1590,295),(1660,1065),(195,1150)]))
-save_variants(hero,'hero',(800,1400,1800),94)
+hero = Image.new('RGBA',(3600,2360),(0,0,0,0))
+for number,corners in [(9,[(315,60),(1685,195),(1605,925),(245,790)]),(16,[(105,175),(1480,105),(1540,880),(160,950)]),(1,[(135,385),(1590,295),(1660,1065),(195,1150)])]:
+    hero.alpha_composite(perspective_layer(slide(number,4),hero.size,[(x*2,y*2) for x,y in corners]))
+hero = hero.crop((160,60,3520,2360))
+save_variants(hero,'hero',(800,1400,1800,3200),96)
 
 # 02: All charts retain the complete original slides, in a clear editorial triptych.
 media = Image.new('RGB',(1920,1536),'#090a10')
@@ -101,8 +101,8 @@ og.save(OUT/'og-cover.webp',quality=95,method=6)
 portrait=pages[25].crop((1370,166,1905,975))
 save_variants(portrait,'founder',(480,800),95)
 
-destination=ROOT/'public/downloads/how-to-win-ramadan-2027-richmedia.pdf'
-destination.parent.mkdir(exist_ok=True)
+destination=ROOT/'private/ramadan-2027/guide.pdf'
+destination.parent.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(source,destination)
 inventory={p.name:{'bytes':p.stat().st_size,'dimensions':list(Image.open(p).size)} for p in sorted(OUT.glob('*')) if p.suffix in ['.webp','.jpg']}
 (ROOT/'docs/ramadan-2027/asset-inventory.json').write_text(json.dumps(inventory,ensure_ascii=False,indent=2)+'\n')

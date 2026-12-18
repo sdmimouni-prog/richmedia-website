@@ -14,24 +14,31 @@
     ]
   },
   "hero-1400.webp": {
-    "bytes": 178422,
+    "bytes": 211670,
     "dimensions": [
       1400,
-      918
+      958
     ]
   },
   "hero-1800.webp": {
-    "bytes": 218168,
+    "bytes": 292148,
     "dimensions": [
       1800,
-      1180
+      1232
+    ]
+  },
+  "hero-3200.webp": {
+    "bytes": 678858,
+    "dimensions": [
+      3200,
+      2190
     ]
   },
   "hero-800.webp": {
-    "bytes": 81632,
+    "bytes": 94386,
     "dimensions": [
       800,
-      524
+      548
     ]
   },
   "influence-1600.webp": {
@@ -334,5 +341,14 @@
       800,
       270
     ]
+  },
+  "hero-ebook.webp": {
+    "bytes": 177934,
+    "dimensions": [
+      1165,
+      1350
+    ],
+    "source": "image_gen:exec-95f9b193-d622-4a78-b6fa-2abb75d861f8",
+    "transparent": true
   }
 }

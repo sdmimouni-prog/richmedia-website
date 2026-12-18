@@ -6,11 +6,6 @@ export const PERSONAL_EMAIL_DOMAINS = [
   'orange.fr', 'laposte.net',
 ];
 export const RAMADAN_CAMPAIGN = 'ramadan_2027_playbook';
-export const ROLES = [
-  'Directeur Général / CEO', 'Directeur Marketing', 'Directeur Communication',
-  'Responsable Marketing', 'Responsable Communication', 'Brand Manager', 'Digital Manager',
-  'Chef de produit', 'Responsable Achat Média', 'Autre',
-];
 export const SECTORS = [
   'FMCG / Produits de grande consommation', 'Grande distribution / Retail', 'Immobilier',
   'Automobile', 'Banque et assurance', 'Télécommunications', 'Éducation',
@@ -31,7 +26,6 @@ export function validateRamadanLead(fields) {
     fullName: text(fields.fullName),
     email: text(fields.email, 254).toLowerCase(),
     company: text(fields.company),
-    role: text(fields.role),
     phone: text(fields.phone, 30),
     sector: text(fields.sector),
     callbackRequested: fields.callbackRequested === 'true' || fields.callbackRequested === true,
@@ -41,8 +35,7 @@ export function validateRamadanLead(fields) {
   if (lead.fullName.length < 2) errors.fullName = 'Merci de renseigner votre nom et prénom.';
   if (!isProfessionalEmail(lead.email)) errors.email = 'Utilisez votre email professionnel. Les adresses personnelles, dont Gmail, ne sont pas acceptées.';
   if (lead.company.length < 2) errors.company = 'Merci de renseigner votre entreprise.';
-  if (!ROLES.includes(lead.role)) errors.role = 'Merci de sélectionner votre fonction.';
-  if (!SECTORS.includes(lead.sector)) errors.sector = 'Merci de sélectionner votre secteur d’activité.';
+  if (lead.sector && !SECTORS.includes(lead.sector)) errors.sector = 'Merci de sélectionner votre secteur d’activité.';
   if (lead.callbackRequested && !lead.phone) errors.phone = 'Votre numéro est nécessaire pour être rappelé par un expert Richmedia.';
   if (lead.phone && (!/^\+?[\d\s().-]+$/.test(lead.phone) || !/^\d{8,15}$/.test(lead.phone.replace(/\D/g, '')))) {
     errors.phone = 'Merci de renseigner un numéro de téléphone valide.';
