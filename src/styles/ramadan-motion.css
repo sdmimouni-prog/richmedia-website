@@ -89,7 +89,7 @@
 
 /* Pause applies only to the landing page, including users who explicitly opt in. */
 #ramadan-page:not(.spectra) *, #ramadan-page:not(.spectra) *::before, #ramadan-page:not(.spectra) *::after { animation:none!important; }
-#ramadan-page .progress-ink { z-index:60; }
+#ramadan-page .progress-ink { z-index:95; }
 #ramadan-page .skyglass { max-width:none; }
 #ramadan-page .preview-sheet { touch-action:pan-y pinch-zoom; }
 @media(max-width:820px) { #ramadan-page .motion-opt { width:44px; height:44px; } }
