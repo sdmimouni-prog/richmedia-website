@@ -14,7 +14,7 @@ const bundle = await build({entryPoints:[new URL('../../src/scripts/ramadan-2027
 const tick = () => new Promise(resolve => setTimeout(resolve,0));
 const accepted = {analytics:true,marketing:true};
 const validResult = {ok:true,leadSaved:true,leadId:'test-id',firstName:'Camille',pdfUrl:'/api/ramadan-2027/download?token='+'a'.repeat(64),downloadExpiresAt:new Date(Date.now()+1800000).toISOString(),pdfFilename:study.pdfFilename,documentVersion:study.version,emailSent:false};
-function page({consent,session={},result=validResult,status=200,config=study}={}) {
+function page({consent,session={},result=validResult,status=200,config=study,setup=()=>{}}={}) {
   const dom = new JSDOM(html,{url:'https://www.richmedia.ma/insights/how-to-win-ramadan-2027/?utm_source=linkedin&utm_medium=paid_social&utm_campaign=ramadan_2027&utm_content=cover&utm_term=fmcg',runScripts:'outside-only'});
   const w=dom.window, requests=[], downloads=[];
   if(consent) w.localStorage.setItem('richmedia_cookie_consent_v1',JSON.stringify(consent));
@@ -29,6 +29,7 @@ function page({consent,session={},result=validResult,status=200,config=study}={}
     requests.push(Object.fromEntries(new URLSearchParams(options.body)));
     return {ok:status===200,status,redirected:false,headers:new Headers({'Content-Type':'application/json'}),json:async()=>result};
   };
+  setup(w);
   w.eval(bundle.outputFiles[0].text+';Ramadan.initRamadanPage();');
   const $=selector=>w.document.querySelector(selector);
   const fill=()=>{
@@ -151,5 +152,49 @@ test('V2 previews wrap, open the current image, sync on close and return to the 
   p.$('[data-dialog-next]').click();assert.match(p.$('[data-dialog-image]').src,/preview-media.webp/);
   p.$('[data-dialog-close]').click();await tick();assert.equal(p.$('#ticker b').textContent,'01');
   p.$('.open-preview').click();p.$('[data-dialog-download]').click();await tick();assert.equal(dialog.hasAttribute('open'),false);assert.equal(p.w.document.activeElement.id,'r-name');
+  p.close();
+});
+
+test('V3 respects reduced motion, remembers explicit choice and pauses only landing-page animations',()=> {
+  let onPreferenceChange, scopedCancellations=0;
+  const preference={matches:true,addEventListener(_type,fn){onPreferenceChange=fn;}};
+  const p=page({setup(w){
+    Object.defineProperty(w.document,'hidden',{value:false});
+    w.matchMedia=query=>query.includes('reduced-motion')?preference:{matches:false};
+    w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
+    w.document.getAnimations=()=>{throw new Error('Shared-site animations must not be cancelled');};
+    w.document.querySelector('#ramadan-page').getAnimations=()=>[{cancel(){scopedCancellations++;}}];
+  }});
+  const root=p.$('#ramadan-page'),toggle=p.$('.motion-opt');
+  assert.equal(root.classList.contains('spectra'),false);
+  assert.equal(toggle.hidden,false);assert.equal(toggle.getAttribute('aria-label'),'Activer les animations');
+  preference.matches=false;onPreferenceChange();assert.equal(root.classList.contains('spectra'),true);
+  preference.matches=true;onPreferenceChange();assert.equal(root.classList.contains('spectra'),false);
+  toggle.click();assert.equal(root.classList.contains('spectra'),true);assert.equal(root.classList.contains('opt-into-motion'),true);
+  assert.equal(p.w.sessionStorage.getItem('rm-animation-pref'),'yes');
+  toggle.click();assert.equal(root.classList.contains('spectra'),false);assert.equal(p.w.sessionStorage.getItem('rm-animation-pref'),'no');
+  preference.matches=false;onPreferenceChange();assert.equal(root.classList.contains('spectra'),false);
+  assert.equal(scopedCancellations,3);
+  p.close();
+  const resumed=page({session:{'rm-animation-pref':'no'},setup(w){w.requestAnimationFrame=()=>1;}});
+  assert.equal(resumed.$('#ramadan-page').classList.contains('spectra'),false);resumed.close();
+});
+
+test('V3 horizontal flick changes one page; vertical scroll, cancellation and keyboard clicks stay usable',()=> {
+  const p=page(),pad=p.$('.samples .lane'),sheet=p.$('.preview-sheet'),dialog=p.$('[data-slide-dialog]');
+  let captured=0;pad.setPointerCapture=()=>captured++;
+  Object.defineProperty(sheet,'clientWidth',{value:340});
+  dialog.showModal=()=>dialog.setAttribute('open','');
+  const pointer=(type,x,y)=>{const event=new p.w.Event(type,{bubbles:true});Object.assign(event,{pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});sheet.dispatchEvent(event);};
+  pointer('pointerdown',200,200);pointer('pointermove',210,310);pointer('pointerup',210,320);
+  assert.equal(p.$('#ticker b').textContent,'01');assert.equal(captured,0);
+  pointer('pointerdown',290,200);pointer('pointermove',240,205);pointer('pointercancel',200,205);
+  assert.equal(p.$('#ticker b').textContent,'01');
+  pointer('pointerdown',290,200);pointer('pointermove',210,205);pointer('pointerup',150,205);
+  assert.equal(p.$('#ticker b').textContent,'02');assert.equal(captured,2);
+  sheet.dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+  assert.equal(dialog.open,false);
+  sheet.dispatchEvent(new p.w.MouseEvent('click',{bubbles:true,cancelable:true,detail:0}));
+  assert.equal(dialog.open,true);assert.match(p.$('[data-dialog-image]').src,/preview-influence.webp/);
   p.close();
 });

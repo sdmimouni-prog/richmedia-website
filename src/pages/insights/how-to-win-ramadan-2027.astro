@@ -7,6 +7,7 @@ import { SITE } from '../../consts';
 import { authorCanonicalUrl, authorPersonId, breadcrumbs } from '../../lib/schema';
 import study from '../../../public/assets/richmedia-ramadan-2027/study.json';
 import '../../styles/ramadan-2027.css';
+import '../../styles/ramadan-motion.css';
 
 const pageUrl = `${SITE.url}${study.pagePath}`;
 const description = 'Téléchargez gratuitement le guide Ramadan 2027 au Maroc. Coûts média, influence, budgets et idées de campagnes issus de 157 campagnes analysées par Richmedia.';
@@ -24,11 +25,11 @@ const schema = [
   },
   breadcrumbs([{name:'Accueil',url:SITE.url},{name:'Insights',url:`${SITE.url}/insights/`},{name:'How to Win Ramadan 2027',url:pageUrl}]),
 ];
-const previewImage = (index:number) => `/assets/richmedia-ramadan-2027/v2/${previews[index].image}.webp`;
-const previewSrcset = (index:number) => `/assets/richmedia-ramadan-2027/v2/${previews[index].image}-800.webp 800w, ${previewImage(index)} 1920w`;
+const previewImage = (index:number) => `/assets/richmedia-ramadan-2027/v3/${previews[index].image}.webp`;
+const previewSrcset = (index:number) => `/assets/richmedia-ramadan-2027/v3/${previews[index].image}-800.webp 800w, ${previewImage(index)} 1920w`;
 ---
 <BaseLayout title="Marketing Ramadan 2027 au Maroc | Le guide Richmedia" description={description} canonical={pageUrl} ogImage={`${SITE.url}${study.ogImage}`} ogType="article" articleAuthor="Salah Eddine Mimouni" articleSection="Étude marketing Ramadan" articlePublishedTime={study.publishedAt || undefined} schema={schema} consentManagedTracking>
-<div class="ramadan-page" id="ramadan-page" data-study-config="/assets/richmedia-ramadan-2027/study.json">
+<div class="ramadan-page" data-design-version="mobile-v3" id="ramadan-page" data-study-config="/assets/richmedia-ramadan-2027/study.json">
 
 <svg aria-hidden="true" class="ico" xmlns="http://www.w3.org/2000/svg">
 <symbol id="rv2-book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zm0 0v14"/></symbol>
@@ -42,13 +43,15 @@ const previewSrcset = (index:number) => `/assets/richmedia-ramadan-2027/v2/${pre
 <symbol id="rv2-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
 <symbol id="rv2-arr" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
 </svg>
+<div class="progress-ink" aria-hidden="true"></div>
 <div class="wrap">
-<div class="preview-bar"><button class="open-preview" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#rv2-book"/></svg>Voir 3 extraits</button></div>
+<div class="preview-bar"><div class="nav-tools"><button class="motion-opt" type="button" aria-label="Suspendre les animations" hidden><svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="resume" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg></button><button class="open-preview" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#rv2-book"/></svg>Voir 3 extraits</button></div></div>
 
 <section class="intro" aria-label="Guide et formulaire de téléchargement">
 <div class="visual" aria-label="Le guide">
 <div class="hero">
-<img class="art" fetchpriority="high" decoding="async" src="/assets/richmedia-ramadan-2027/v2/hero-crescent.webp" alt="" width="1536" height="1024">
+<img class="art" fetchpriority="high" decoding="async" src="/assets/richmedia-ramadan-2027/v3/hero-crescent.webp" alt="" width="1536" height="1024">
+<canvas class="skyglass" aria-hidden="true" width="768" height="512"></canvas>
 <h1 id="ramadan-title"><span class="kicker">HOW TO WIN</span> <span>RAMADAN</span> <span class="year">2027</span></h1>
 <p class="sub">Le guide des marques<br>au Maroc</p>
 </div>
@@ -62,6 +65,7 @@ const previewSrcset = (index:number) => `/assets/richmedia-ramadan-2027/v2/${pre
 <DownloadForm />
 </section>
 <section class="samples" aria-labelledby="sampleTitle" id="apercu" aria-roledescription="carrousel">
+  <div class="arc-space" aria-hidden="true"><canvas></canvas></div>
   <div class="lane">
     <div class="sample-text">
       <p class="rubric" id="sampleTitle">Extraits du guide</p>
@@ -81,6 +85,7 @@ const previewSrcset = (index:number) => `/assets/richmedia-ramadan-2027/v2/${pre
   </div>
 </section>
 <section class="finale" aria-labelledby="hook">
+  <div class="projection" aria-hidden="true"><canvas></canvas></div>
   <div class="lane">
     <div class="scene"><img class="viewer" loading="lazy" decoding="async" width="1254" height="1254" src="/assets/richmedia-ramadan-2027/v2/creative-viewer.webp" alt=""></div>
     <div class="final-text">
