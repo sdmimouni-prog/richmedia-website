@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { appendLeadRecordOnce, updateLeadRecords } from './lead-store.js';
+import { appendLeadRecordOnce } from './lead-store.js';
 import { RAMADAN_CAMPAIGN, sanitizeAttribution, validateRamadanLead } from './ramadan-validation.js';
 
 const buckets = new Map();
@@ -49,11 +49,11 @@ export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
       Origin: 'https://www.richmedia.ma',
       Referer: 'https://www.richmedia.ma/',
     },
-    body: JSON.stringify({
+    body: new URLSearchParams({
       _subject: `[Richmedia] Ramadan 2027${record.isFmcg ? ' — FMCG' : ''}${record.callbackRequested ? ' — RAPPEL DEMANDÉ' : ''}`,
       _cc: RAMADAN_NOTIFICATION_EMAILS.slice(1).join(','),
       _replyto: record.email,
@@ -77,7 +77,9 @@ export async function sendRamadanNotification(record, { timeoutMs = 12000 } = {}
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || response.redirected || result.error || ![true, 'true'].includes(result.success)) {
-    throw new Error('FORMSUBMIT_DELIVERY_FAILED');
+    const error = new Error('FORMSUBMIT_DELIVERY_FAILED');
+    error.name = 'FormSubmitRejectedError';
+    throw error;
   }
 }
 
@@ -114,8 +116,7 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
       followUp: { status: 'not_applicable', reason: 'RAMADAN_NO_AUTOMATIC_PROSPECTING' },
       internalAlert: {
         status: 'pending', provider: 'formsubmit', to: RAMADAN_NOTIFICATION_EMAILS,
-        attempts: 1, lastAttemptAt: now.toISOString(),
-        nextAttemptAt: new Date(now.getTime() + 5 * 60 * 1000).toISOString(),
+        attempts: 0, nextAttemptAt: now.toISOString(),
       },
       downloadEmail: { status: 'not_sent', reason: 'IMMEDIATE_BROWSER_DOWNLOAD' },
     };
@@ -124,22 +125,8 @@ export async function handleRamadanLead(req, res, fields, { sendResponse }) {
     if (!saved.ok) return respond(503, { ok: false, message: 'L’enregistrement est momentanément indisponible. Merci de réessayer dans un instant.' });
     if (saved.duplicate && saved.record.email !== lead.email) return respond(409, { ok: false, message: 'Veuillez actualiser la page pour envoyer une nouvelle demande.' });
     const record = saved.record;
-    if (!saved.duplicate) {
-      try {
-        await sendRamadanNotification(record);
-        record.internalAlert = { ...record.internalAlert, status: 'sent', acceptedAt: new Date().toISOString() };
-      } catch {
-        record.internalAlert = { ...record.internalAlert, status: 'failed', reason: 'FORMSUBMIT_DELIVERY_FAILED' };
-        console.warn('[ramadan-2027] FormSubmit notification failed; lead retained');
-      }
-      // Delivery errors do not invalidate the saved lead or the download.
-      try {
-        await updateLeadRecords(records => {
-          const stored = records.find(item => item.id === record.id);
-          if (stored) { stored.internalAlert = record.internalAlert; stored.downloadEmail = record.downloadEmail; }
-        });
-      } catch { console.warn('[ramadan-2027] email status update failed'); }
-    }
+    // The persistent worker sends the notification after this response, so a slow
+    // FormSubmit response never delays or interrupts the visitor's PDF download.
     return respond(200, {
       ok: true, leadSaved: true, leadId: record.id, duplicate: saved.duplicate,
       firstName: lead.fullName.split(/\s+/)[0],

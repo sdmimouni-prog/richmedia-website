@@ -33,6 +33,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     await contactHandler(req, res);
+    void retryNotifications();
   } catch (error) {
     console.error('[contact-api]', error);
 

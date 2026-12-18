@@ -33,7 +33,7 @@ await test('Concurrent queue workers send one notification, only to the two requ
   await appendLeadRecord(lead(now));
   globalThis.fetch = async (url, options) => {
     assert.equal(url, 'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma');
-    assert.equal(JSON.parse(options.body)._cc, 't.elabbadi@richmedia.ma');
+    assert.equal(new URLSearchParams(options.body).get('_cc'), 't.elabbadi@richmedia.ma');
     calls += 1;
     await new Promise(resolve => setTimeout(resolve, 20));
     return accepted();
@@ -66,7 +66,7 @@ await test('Provider outages retain the notification, back off, and recover with
 
 await test('Worker restart recovers expired claims without taking active deliveries or other campaigns', () => isolated(async () => {
   const now = Date.now(); let calls = 0;
-  await appendLeadRecord(lead(now, { status: 'sending', claimId: 'old-worker', claimedAt: new Date(now - 180000).toISOString() }));
+  await appendLeadRecord(lead(now, { status: 'sending', claimId: 'old-worker', claimedAt: new Date(now - 360000).toISOString() }));
   await appendLeadRecord(lead(now, { status: 'sending', claimId: 'active-worker', claimedAt: new Date(now).toISOString() }));
   await appendLeadRecord({ ...lead(now), campaignId: 'unrelated_campaign' });
   globalThis.fetch = async () => { calls += 1; return accepted(); };
@@ -76,4 +76,15 @@ await test('Worker restart recovers expired claims without taking active deliver
   assert.equal(rows[0].internalAlert.status, 'sent');
   assert.equal(rows[1].internalAlert.claimId, 'active-worker');
   assert.equal(rows[2].internalAlert.status, 'failed');
+}));
+
+await test('A lost response never triggers repeated emails after a potentially successful send', () => isolated(async () => {
+  const now = Date.now(); let calls = 0;
+  await appendLeadRecord(lead(now));
+  globalThis.fetch = async () => { calls += 1; throw new DOMException('Response timed out', 'TimeoutError'); };
+  const result = await processRamadanNotificationQueue({ now });
+  assert.equal(result.unknown, 1);
+  assert.equal((await readLeadRecords())[0].internalAlert.status, 'delivery_unknown');
+  await processRamadanNotificationQueue({ now: now + 86400000 });
+  assert.equal(calls, 1);
 }));

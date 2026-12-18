@@ -4,7 +4,7 @@
 
 - `npm run check` : 0 erreur, 0 avertissement ; une indication de dépréciation Zod préexistante dans `src/content.config.ts`.
 - `npm run build` : succès, 279 pages générées, sitemap inclus.
-- 19 tests automatisés réussis : 9 backend, 7 client/consentement et 3 de reprise des notifications.
+- 20 tests automatisés réussis : 9 backend, 7 client/consentement et 4 de reprise des notifications.
 - Contrôle du build : title/description exacts, un seul H1, canonical, Open Graph, Twitter Card, Report/BreadcrumbList, absence de date inventée, sitemap, six aperçus, 85 liens/ressources internes présents.
 - `git diff --check` : succès. Les fichiers de contenu du Baromètre n’ont pas été modifiés.
 
@@ -71,5 +71,7 @@ Après confirmation du service utilisé, le formulaire Ramadan a été raccordé
 - Page publique et PDF : HTTP 200, aucun renvoi à l’accueil ; titre et formulaire présents. PDF servi en `application/pdf`, 9 861 676 octets et SHA-256 identique à l’original.
 - Manifeste de 25 slides et sept images vérifiés sur le domaine public. L’API rejette les données incomplètes avec HTTP 422 et les cinq erreurs attendues, sans créer de lead.
 - Rendu Chrome vérifié en production : guide et formulaire complets dans le premier écran.
-- Les essais d’envoi FormSubmit depuis le VPS et le poste local ont expiré sans réponse, y compris avec un délai de 45 secondes. Aucun email reçu n’a pu être confirmé. Les tests VPS utilisent un fichier temporaire supprimé après essai ; ils n’ajoutent aucun prospect au fichier commercial.
+- Les essais d’envoi FormSubmit depuis le VPS et le poste local ont expiré sans réponse, y compris avec un délai de 45 secondes. Un message de test encodé comme les formulaires existants est ensuite arrivé à `sd.mimouni@richmedia.ma`, avec `t.elabbadi@richmedia.ma` en copie (18 décembre, 14:42:58 UTC). Le fournisseur peut donc envoyer le message malgré une réponse HTTP tardive. Les tests VPS utilisent un fichier temporaire supprimé après essai ; ils n’ajoutent aucun prospect au fichier commercial.
 - Une reprise persistante des notifications en échec a été ajoutée. Les tests simulent une panne puis un rétablissement et vérifient l’envoi différé, la concurrence et la reprise après redémarrage.
+
+Le transport final utilise `application/x-www-form-urlencoded`, comme le Baromètre. L’envoi est traité après la réponse de téléchargement, avec un délai fournisseur maximal de trois minutes. Les réponses perdues ne déclenchent pas de renvois automatiques ; les tests couvrent ce cas pour éviter des emails répétés.

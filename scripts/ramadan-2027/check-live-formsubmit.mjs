@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const release = resolve(process.argv[2] || '.');
 const { default: handler } = await import(pathToFileURL(join(release, 'api/contact.js')));
+const { processRamadanNotificationQueue } = await import(pathToFileURL(join(release, 'api/ramadan-notification-queue.js')));
 const folder = await mkdtemp(join(tmpdir(), 'richmedia-ramadan-live-check-'));
 process.env.CONTACT_LEADS_FILE = join(folder, 'test-leads.ndjson');
 delete process.env.RESEND_API_KEY;
@@ -41,6 +42,7 @@ try {
   await handler(req, res);
   assert.equal(res.statusCode, 200);
   assert.equal(payload.leadSaved, true);
+  await processRamadanNotificationQueue();
   const rows = (await readFile(process.env.CONTACT_LEADS_FILE, 'utf8')).trim().split('\n').map(JSON.parse);
   assert.equal(rows.length, 1);
   assert.deepEqual(rows[0].internalAlert.to, ['sd.mimouni@richmedia.ma', 't.elabbadi@richmedia.ma']);

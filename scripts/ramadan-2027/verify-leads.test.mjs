@@ -58,21 +58,16 @@ try {
     assert.equal(row.campaignId,'ramadan_2027_playbook');assert.equal(row.callbackRequested,false);
     assert.equal(row.sourcePage,'https://www.richmedia.ma/insights/how-to-win-ramadan-2027/');
     assert.equal(row.followUp.status,'not_applicable');assert.equal(row.document.slideCount,25);
-    assert.ok(!JSON.stringify(row).includes('never-store'));assert.equal(row.internalAlert.provider,'formsubmit');assert.equal(row.internalAlert.status,'sent');
+    assert.ok(!JSON.stringify(row).includes('never-store'));assert.equal(row.internalAlert.provider,'formsubmit');assert.equal(row.internalAlert.status,'pending');
   });
   await test('Retries persist a single lead, do not resend email, and reject an identity mismatch',async()=> {
     process.env.RESEND_API_KEY='TEST_KEY_NEVER_SENT';calls=[];
     process.env.CONTACT_TO_EMAIL='unrelated@acme.example';
     const body=valid();const first=await request(body);const second=await request(body);
     assert.equal(first.payload.emailSent,false);assert.equal(second.payload.duplicate,true);
-    assert.equal(first.payload.leadId,second.payload.leadId);assert.equal(calls.length,1);
+    assert.equal(first.payload.leadId,second.payload.leadId);assert.equal(calls.length,0);
     assert.equal((await records()).filter(row=>row.submissionId===body.submissionId).length,1);
-    assert.equal(calls[0].url,'https://formsubmit.co/ajax/sd.mimouni@richmedia.ma');
-    assert.equal(calls[0]._cc,'t.elabbadi@richmedia.ma');
-    assert.equal(calls[0]._replyto,'amine@acme.example');
     assert.deepEqual((await records()).find(row=>row.id===first.payload.leadId).internalAlert.to,['sd.mimouni@richmedia.ma','t.elabbadi@richmedia.ma']);
-    assert.match(calls[0]._subject,/FMCG/);assert.equal(calls[0].email,'amine@acme.example');
-    assert.equal(calls[0].utm_campaign,'ramadan_2027');
     assert.equal((await request({...body,email:'other@acme.example'})).status,409);
     delete process.env.RESEND_API_KEY;
     if(previousTo===undefined) delete process.env.CONTACT_TO_EMAIL; else process.env.CONTACT_TO_EMAIL=previousTo;
@@ -91,18 +86,14 @@ try {
     const broken=await request(valid());assert.equal(broken.status,503);assert.equal(broken.payload.ok,false);
     process.env.CONTACT_LEADS_FILE=current;
   });
-  await test('Notification failures preserve the lead and do not claim a transactional email was sent',async()=> {
-    process.env.RESEND_API_KEY='TEST_KEY_NEVER_SENT';
-    const savedFetch=globalThis.fetch;
-    globalThis.fetch=async()=>new Response('provider failed',{status:500});
+  await test('The download does not wait for the email provider',async()=> {
+    const savedFetch=globalThis.fetch;let notificationCalls=0;
+    globalThis.fetch=async()=> { notificationCalls++;throw new Error('Provider unavailable'); };
     const result=await request(valid());assert.equal(result.payload.ok,true);assert.equal(result.payload.emailSent,false);
-    const row=(await records()).find(item=>item.id===result.payload.leadId);assert.equal(row.internalAlert.status,'failed');
-    for (const resultBody of [{success:'false'}, {success:true,error:'not active'}, {}]) {
-      globalThis.fetch=async()=>new Response(JSON.stringify(resultBody),{status:200});
-      const rejected=await request(valid());
-      assert.equal((await records()).find(item=>item.id===rejected.payload.leadId).internalAlert.status,'failed');
-    }
-    globalThis.fetch=savedFetch;delete process.env.RESEND_API_KEY;
+    const row=(await records()).find(item=>item.id===result.payload.leadId);
+    assert.equal(row.internalAlert.status,'pending');assert.equal(notificationCalls,0);
+    assert.ok(row.internalAlert.nextAttemptAt);assert.equal(row.internalAlert.attempts,0);
+    globalThis.fetch=savedFetch;
   });
   await test('Honeypot, cross-origin and burst submissions are rejected without fake success',async()=> {
     assert.equal((await request({...valid(),company_url:'https://spam.example'})).payload.ok,false);

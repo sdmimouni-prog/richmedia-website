@@ -4,7 +4,7 @@ import { sendRamadanNotification } from './ramadan-2027.js';
 import { RAMADAN_CAMPAIGN } from './ramadan-validation.js';
 
 const INITIAL_DELAY = 5 * 60 * 1000;
-const CLAIM_TIMEOUT = 2 * 60 * 1000;
+const CLAIM_TIMEOUT = 5 * 60 * 1000;
 
 // Durable retries: API restarts do not lose pending notifications.
 // FormSubmit has no idempotency key; a lost provider response can cause a duplicate email.
@@ -24,28 +24,37 @@ export async function processRamadanNotificationQueue({ now = Date.now(), batchS
     }
     return { write: claimed.length > 0 };
   });
-  const summary = { ok: saved.ok, claimed: claimed.length, sent: 0, failed: 0 };
+  const summary = { ok: saved.ok, claimed: claimed.length, sent: 0, failed: 0, unknown: 0 };
   await Promise.all(claimed.map(async lead => {
     let sent = false;
-    try { await sendRamadanNotification(lead, { timeoutMs: 45000 }); sent = true; }
-    catch { /* Persist a retry, without logging the lead or provider payload. */ }
+    let retryable = false;
+    try { await sendRamadanNotification(lead, { timeoutMs: 180000 }); sent = true; }
+    catch (error) {
+      retryable = error.name === 'FormSubmitRejectedError' || ['ENOTFOUND', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code);
+    }
     await updateLeadRecords(records => {
       const record = records.find(item => item.id === lead.id);
       if (record?.internalAlert?.claimId !== claimId) return { write: false };
       const alert = record.internalAlert;
       delete alert.claimId;
       delete alert.claimedAt;
-      alert.status = sent ? 'sent' : 'failed';
+      alert.status = sent ? 'sent' : retryable ? 'failed' : 'delivery_unknown';
       if (sent) {
         alert.acceptedAt = new Date().toISOString();
         delete alert.reason;
         delete alert.nextAttemptAt;
         summary.sent += 1;
-      } else {
+      } else if (retryable) {
         alert.reason = 'FORMSUBMIT_DELIVERY_FAILED';
         const delay = Math.min(6 * 60 * 60 * 1000, INITIAL_DELAY * 2 ** Math.min(alert.attempts - 1, 7));
         alert.nextAttemptAt = new Date(now + delay).toISOString();
         summary.failed += 1;
+      } else {
+        // A timeout may occur after FormSubmit has sent the email. Do not resend
+        // blindly: retain the lead and request a manual delivery check instead.
+        alert.reason = 'FORMSUBMIT_RESPONSE_LOST_CHECK_DELIVERY';
+        delete alert.nextAttemptAt;
+        summary.unknown += 1;
       }
     });
   }));
