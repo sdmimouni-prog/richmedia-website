@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DownloadForm from '../../components/ramadan/DownloadForm.astro';
+import SlideGallery from '../../components/ramadan/SlideGallery.astro';
+import StudyImage from '../../components/ramadan/StudyImage.astro';
+import { getEditorialAuthorPath, SITE } from '../../consts';
+import { authorCanonicalUrl, authorPersonId, breadcrumbs } from '../../lib/schema';
+import study from '../../../public/assets/richmedia-ramadan-2027/study.json';
+import '../../styles/ramadan-2027.css';
+
+const pageUrl = `${SITE.url}${study.pagePath}`;
+const description = 'Téléchargez gratuitement le guide Ramadan 2027 au Maroc. Coûts média, influence, budgets et idées de campagnes issus de 157 campagnes analysées par Richmedia.';
+const authorPath = getEditorialAuthorPath('Salah Eddine MIMOUNI', 'fr');
+const schema = [
+  {
+    '@context': 'https://schema.org', '@type': 'Report',
+    '@id': `${pageUrl}#study`, headline: 'How to Win Ramadan 2027 — Le guide des marques au Maroc',
+    description, url: pageUrl, inLanguage: 'fr-MA',
+    image: `${SITE.url}${study.ogImage}`,
+    author: { '@type':'Person', '@id': authorPersonId('salah-eddine-mimouni'), name:'Salah Eddine Mimouni', url:authorCanonicalUrl('salah-eddine-mimouni') },
+    publisher: { '@type':'Organization', name:'Richmedia', url:SITE.url },
+    about: ['Marketing Ramadan 2027 au Maroc', 'Achat média', 'Influence marketing', 'Campagne FMCG Ramadan'],
+    ...(study.publishedAt ? { datePublished: study.publishedAt } : {}),
+    mainEntityOfPage: pageUrl,
+  },
+  breadcrumbs([{name:'Accueil',url:SITE.url},{name:'Insights',url:`${SITE.url}/insights/`},{name:'How to Win Ramadan 2027',url:pageUrl}]),
+];
+const keyStats = [['122','campagnes média'],['35','campagnes d’influence'],['25','annonceurs'],['3,7 M DH','investis']];
+const insights = [
+  { value:'+50 %', label:'Le clic se paie plus cher.', text:'C’est la hausse du coût par clic sur Meta pendant Ramadan, par rapport à la période précédente.', source:'ACHAT MÉDIA · SLIDE 07' },
+  { value:'16 h – 19 h', label:'L’attention précède le ftour.', text:'C’est avant le ftour que nous observons le plus d’interactions, de clics, de vues et de leads.', source:'AUDIENCES · SLIDE 06' },
+  { value:'+20 %', label:'L’influence aussi a sa saison.', text:'C’est le supplément demandé par les influenceurs pendant Ramadan par rapport à leurs tarifs habituels.', source:'INFLUENCE · SLIDE 14' },
+  { value:'× 9,4', label:'Les Reels font la différence.', text:'En moyenne, un Reel a généré 9,4 fois plus de vues qu’une Story dans les campagnes étudiées.', source:'FORMATS · SLIDE 16' },
+];
+const chapters = [
+  ['01','Les chiffres','Que nous a appris Ramadan 2026 ?','Les performances de 122 campagnes média et 35 campagnes d’influence pilotées au Maroc.'],
+  ['02','Les audiences','Quand les Marocains sont-ils réellement disponibles ?','Les moments d’attention, les comportements digitaux et les créneaux à privilégier.'],
+  ['03','L’achat média','Combien coûte la visibilité pendant Ramadan ?','Les comparatifs des CPM, CPC, CPV et CPL avant, pendant et après Ramadan.'],
+  ['04','L’influence','L’influence vaut-elle son prix ?','Les tarifs des créateurs, les taux d’engagement, les formats performants et les leviers de négociation.'],
+  ['05','Le budget','Comment répartir son budget Ramadan 2027 ?','Des simulations à 100 000, 300 000 et 500 000 DH, accompagnées d’un calendrier d’activation.'],
+  ['06','La créativité','Comment éviter de faire la même campagne que tout le monde ?','Les clichés à dépasser et cinq pistes créatives inspirées d’insights marocains.'],
+];
+const proofStats = [['3,7 M DH','Investis en média et influence'],['750 M','Impressions achetées'],['10 M','Clics enregistrés'],['150 000','Leads générés'],['42,56 M','Vues en influence'],['251','Contenus d’influence produits']];
+const sectors = ['FMCG','Grande distribution','Immobilier','Automobile','Éducation','Téléphonie'];
+---
+<BaseLayout title="Marketing Ramadan 2027 au Maroc | Le guide Richmedia" description={description} canonical={pageUrl} ogImage={`${SITE.url}${study.ogImage}`} ogType="article" articleAuthor="Salah Eddine Mimouni" articleSection="Étude marketing Ramadan" articlePublishedTime={study.publishedAt || undefined} schema={schema} consentManagedTracking>
+  <div class="ramadan-page" id="ramadan-page" data-study-config="/assets/richmedia-ramadan-2027/study.json">
+    <nav class="ramadan-breadcrumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span aria-hidden="true">/</span><a href="/insights/">Insights</a><span aria-hidden="true">/</span><span aria-current="page">Ramadan 2027</span></nav>
+    <section class="ramadan-hero" aria-labelledby="ramadan-title">
+      <div class="hero-editorial">
+        <p class="ramadan-kicker">ÉTUDE EXCLUSIVE RICHMEDIA <span>ÉDITION MAROC</span></p>
+        <h1 id="ramadan-title">HOW TO WIN <br />RAMADAN <em>2027</em></h1>
+        <p class="hero-subtitle">Le guide des marques au Maroc.</p>
+        <p class="hero-hook">On a investi <strong>3,7 millions de dirhams</strong> pour apprendre quelques trucs. On vous les partage gratuitement.</p>
+        <a class="ramadan-button primary hero-mobile-cta" href="#telecharger" data-first-cta>Télécharger le guide gratuitement <span aria-hidden="true">↓</span></a>
+        <div class="hero-description"><p>Combien investir ? Quand communiquer ? Quels influenceurs choisir ? Comment émerger lorsque toutes les marques prennent la parole en même temps ?</p><p>Les enseignements de nos campagnes Ramadan 2026 pour vous aider à préparer celle de 2027.</p></div>
+        <figure class="hero-publication"><StudyImage name="hero" width={1800} height={1180} eager alt="Couverture officielle How to Win Ramadan 2027 en format paysage, devant deux extraits originaux sur l’influence et les coûts média." sizes="(max-width: 760px) 94vw, (max-width: 1100px) 80vw, 680px" /><figcaption><span data-study-count>{study.slideCount}</span> slides · Données Richmedia · Téléchargement gratuit</figcaption></figure>
+      </div>
+      <DownloadForm />
+    </section>
+    <div class="ramadan-proof-strip" aria-label="L’étude en quatre chiffres">{keyStats.map(([value,label])=><div><strong>{value}</strong><span>{label}</span></div>)}</div>
+
+    <section class="ramadan-section insights-section" aria-labelledby="insights-heading">
+      <div class="section-intro"><p class="ramadan-kicker">01 / LES ENSEIGNEMENTS</p><h2 id="insights-heading">Quelques vérités qui risquent <br />de changer votre brief.</h2><p>Pendant Ramadan, les comportements changent. Les coûts aussi. Nous avons analysé nos campagnes pour comprendre ce qui change réellement.</p></div>
+      <div class="insight-numbers">{insights.map(insight=><article class="insight-number" data-reveal><p class="insight-source">{insight.source}</p><strong class="big-number">{insight.value}</strong><h3>{insight.label}</h3><p>{insight.text}</p></article>)}</div>
+      <div class="section-footnote"><p>Données issues des campagnes pilotées par Richmedia au Maroc, autour de Ramadan 2026.</p><p>Et ce ne sont que quatre enseignements parmi ceux du guide.</p><a class="ramadan-text-link" href="#telecharger">Découvrir les autres enseignements <span aria-hidden="true">↓</span></a></div>
+    </section>
+
+    <section class="ramadan-section contents-section" aria-labelledby="contents-heading">
+      <div class="section-intro"><p class="ramadan-kicker">02 / DANS LE GUIDE</p><h2 id="contents-heading">Tout ce que vous auriez aimé savoir <br />avant de lancer votre campagne Ramadan.</h2></div>
+      <div class="chapter-list">{chapters.map(([number,label,title,text])=><article class="chapter"><span class="chapter-number">{number}</span><div><p class="chapter-label">{label}</p><h3>{title}</h3><p data-creative-summary={number==='06' ? '' : undefined}>{text}</p></div></article>)}</div>
+      <div class="edition-note"><span class="edition-dot" aria-hidden="true"></span><p data-edition-note>Cette édition de {study.slideCount} slides présente cinq pistes créatives. Les fiches détaillées des concepts ne sont pas incluses dans ce PDF.</p></div>
+      <div class="visual-feature"><div class="visual-feature-copy"><p class="ramadan-kicker">LES ARBITRAGES MÉDIA</p><h3>Votre prochain budget mérite <br />de vrais repères.</h3><p>CPM, CPC, CPV : ce qui augmente, ce qui baisse et ce que cela change pour votre campagne. Des comparatifs avant, pendant et après Ramadan.</p><a class="ramadan-text-link" href="#extraits">Voir les extraits <span aria-hidden="true">↗</span></a></div><figure><StudyImage name="media" width={1920} height={1536} alt="Composition de trois slides originales : variations des CPM, CPC et CPV sur Meta, puis comparatifs entre plateformes et périodes." /></figure></div>
+      <div class="visual-feature reverse"><div class="visual-feature-copy"><p class="ramadan-kicker">L’INFLUENCE, CHIFFRES À L’APPUI</p><h3>Un format peut changer <br />toute la conversation.</h3><p>Reels, Stories, Lives TikTok : comparez les performances des formats et les tarifs des créateurs pour préparer une activation d’influence au Maroc.</p><a class="ramadan-text-link" href="#telecharger">Accéder à l’étude <span aria-hidden="true">↓</span></a></div><figure><StudyImage name="influence" width={1920} height={1380} alt="Photographie de créatrice et véritable slide comparant les vues des Reels, Stories et Lives TikTok dans les campagnes Richmedia." /></figure></div>
+      <div id="extraits"><SlideGallery /></div>
+      <div class="center-cta"><a class="ramadan-button primary" href="#telecharger">Accéder à l’étude complète <span aria-hidden="true">↓</span></a></div>
+    </section>
+
+    <section class="ramadan-section creativity-section" aria-labelledby="creativity-heading">
+      <p class="ramadan-kicker">03 / LA CRÉATIVITÉ</p>
+      <h2 id="creativity-heading">« J’ai adoré votre pub Ramadan. <br /><em>C’était pour quelle marque déjà ?</em> »</h2>
+      <figure class="storyboard-figure"><StudyImage name="storyboard" width={1790} height={604} sizes="(max-width: 760px) 96vw, 1280px" alt="Storyboard original de la slide 21 : médina vue du ciel, préparation des briouates, retour avec le pain, retrouvailles et famille au ftour." /><figcaption>Extrait original du guide · Le test Richmedia : remplacez votre logo par celui de votre concurrent.</figcaption></figure>
+      <div class="creativity-copy"><div class="creative-scenes"><p>Un drone sur la médina.</p><p>Une maman qui prépare les briouates.</p><p>Un père qui rentre avec le pain.</p><p>Une famille réunie autour du ftour.</p></div><div><p>Vous venez probablement d’imaginer une dizaine de publicités différentes.</p><p data-creative-description>Pour cette édition, nos équipes créatives ont identifié cinq pistes de campagnes inspirées de véritables habitudes marocaines. Le guide en présente les insights et les secteurs.</p><h3 data-creative-tagline>Cinq insights. Cinq secteurs. <br />Une autre façon de commencer votre brief.</h3><a class="ramadan-text-link" href="#telecharger" data-creative-cta>Découvrir les pistes créatives <span aria-hidden="true">↓</span></a></div></div>
+    </section>
+
+    <section class="ramadan-section methodology-section" aria-labelledby="method-heading">
+      <div class="section-intro"><p class="ramadan-kicker">04 / LA MÉTHODOLOGIE</p><h2 id="method-heading">Les chiffres derrière le guide.</h2><p>Les données présentées dans cette étude proviennent exclusivement des campagnes pilotées par Richmedia au Maroc, avant, pendant et après Ramadan 2026.</p><p>Elles reflètent les performances observées sur nos campagnes et donnent aux marques des repères concrets pour préparer leurs prochaines activations.</p></div>
+      <dl class="method-metrics">{proofStats.map(([value,label])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <figure class="sector-mosaic"><StudyImage name="methodology" width={1920} height={1040} sizes="(max-width: 760px) 96vw, 1280px" alt="Mosaïque extraite de la méthodologie du guide : produits FMCG, supermarché, immobilier, automobile, étudiante et téléphonie au Maroc." /><figcaption>{sectors.map(sector=><span>{sector}</span>)}</figcaption></figure>
+      <p class="method-note">Ces résultats décrivent les campagnes étudiées ; ils ne constituent pas une moyenne de l’ensemble du marché marocain ni une garantie de performance. Pour une lecture plus large, consultez aussi le <a href="/insights/barometre-marketing-digital-maroc-2026/">Baromètre Marketing Digital Maroc 2026</a>.</p>
+    </section>
+
+    <section class="ramadan-section founder-section" aria-labelledby="founder-heading">
+      <div class="founder-copy"><p class="ramadan-kicker">05 / LE MOT DU FONDATEUR</p><h2 id="founder-heading">« Le Maroc compte 37 millions de consommateurs et apparemment <em>un seul brief pour la campagne Ramadan.</em> »</h2><p>Chaque année, les budgets augmentent, les coûts publicitaires évoluent et les marques redoublent d’efforts pour capter l’attention des Marocains.</p><p>Nous avons décidé de partager ce que nos campagnes nous ont réellement appris. Et surtout, de proposer quelques idées pour faire les choses autrement en 2027.</p><a class="founder-signature" href={authorPath}><strong>Salah Eddine Mimouni</strong><span>Directeur Général — Richmedia</span><span class="signature-link">Voir le profil auteur ↗</span></a></div>
+      <figure><img src="/assets/richmedia-ramadan-2027/founder-800.webp" srcset="/assets/richmedia-ramadan-2027/founder-480.webp 480w, /assets/richmedia-ramadan-2027/founder-800.webp 800w" sizes="(max-width: 760px) 80vw, 440px" width="535" height="809" loading="lazy" decoding="async" alt="Salah Eddine Mimouni, en costume bleu sur fond noir, portrait original de la slide 25." /></figure>
+    </section>
+
+    <section class="ramadan-final" aria-labelledby="final-heading"><p class="ramadan-kicker">ET MAINTENANT, VOTRE MARQUE.</p><h2 id="final-heading" data-final-heading>Votre prochaine campagne Ramadan <br /><em>commence par un autre brief.</em></h2><p>Votre marque a ses propres enjeux, ses consommateurs, ses contraintes et son histoire.</p><p>Chez Richmedia, nous combinons stratégie, créativité, influence et performance média pour construire une campagne qui vous ressemble.</p><div class="final-actions"><a class="ramadan-button primary" href="/contact/#contact-form" data-ramadan-event="contact_click">Parler à un expert Richmedia <span aria-hidden="true">↗</span></a><a class="ramadan-button secondary" href="#telecharger">Télécharger gratuitement le guide <span aria-hidden="true">↓</span></a></div></section>
+    <a class="ramadan-sticky ramadan-button primary" href="#telecharger" data-mobile-sticky hidden>Télécharger le guide <span aria-hidden="true">↓</span></a>
+  </div>
+</BaseLayout>
+<script>
+  import { initRamadanPage } from '../../scripts/ramadan-2027';
+  initRamadanPage();
+</script>

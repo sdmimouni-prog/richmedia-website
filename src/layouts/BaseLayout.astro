@@ -25,6 +25,7 @@ interface Props {
   articleSection?: string;
   extraStylesheets?: string[];
   schema?: object | (object | null)[]; // JSON-LD de la page
+  consentManagedTracking?: boolean;
 }
 const {
   title,
@@ -40,6 +41,7 @@ const {
   articleSection,
   extraStylesheets = [],
   schema,
+  consentManagedTracking = false,
 } = Astro.props;
 const fontStylesheet = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap';
 const normalizedPath = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -59,13 +61,13 @@ const showBarometerBox =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Tag Manager -->
-    <script is:inline>
+    {!consentManagedTracking && <script is:inline>
       (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
       new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
       j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','GTM-PZMG94FV');
-    </script>
+    </script>}
     <!-- End Google Tag Manager -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -116,14 +118,14 @@ const showBarometerBox =
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
-    <noscript>
+    {!consentManagedTracking && <noscript>
       <iframe
         src="https://www.googletagmanager.com/ns.html?id=GTM-PZMG94FV"
         height="0"
         width="0"
         style="display:none;visibility:hidden"
       ></iframe>
-    </noscript>
+    </noscript>}
     <!-- End Google Tag Manager (noscript) -->
     <Header />
     <main>
@@ -132,7 +134,7 @@ const showBarometerBox =
     {showBarometerBox && <BarometerDownloadBox lang={lang} />}
     <Footer />
     <ContactFormHandler />
-    <CookieConsent lang={lang} />
+    <CookieConsent lang={lang} gtmId={consentManagedTracking ? 'GTM-PZMG94FV' : undefined} gtmWithMarketing={consentManagedTracking} />
     <script is:inline>
       (() => {
         const hydrateEmailLinks = () => {

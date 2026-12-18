@@ -1,0 +1,20 @@
+{
+  "campaignId": "ramadan_2027_playbook",
+  "title": "How to Win Ramadan 2027",
+  "pagePath": "/insights/how-to-win-ramadan-2027/",
+  "pdfUrl": "/downloads/how-to-win-ramadan-2027-richmedia.pdf",
+  "pdfFilename": "How to Win Ramadan 2027 - Richmedia.pdf",
+  "slideCount": 25,
+  "version": "2027-preview-25-v1",
+  "creativeConceptsAvailable": false,
+  "publishedAt": null,
+  "ogImage": "/assets/richmedia-ramadan-2027/og-cover.jpg",
+  "previews": [
+    { "slide": 6, "title": "Les moments d’attention", "alt": "Slide 6 : le pic d’interactions, de clics, de vues et de leads se situe entre 16 h et 19 h.", "image": "slide-06" },
+    { "slide": 7, "title": "Le coût de l’attention", "alt": "Slide 7 : sur Meta, les CPM augmentent de 27 %, les CPC de 50 % et les CPV de 33 % pendant Ramadan.", "image": "slide-07" },
+    { "slide": 9, "title": "Avant, pendant, après Ramadan", "alt": "Slide 9 : comparaison des CPM Meta, TikTok et Google Display avant, pendant et après Ramadan 2026.", "image": "slide-09" },
+    { "slide": 11, "title": "Les premières secondes comptent", "alt": "Slide 11 : coûts par vue Meta et TikTok, avec deux simulations de publicités vidéo de jus de fruits.", "image": "slide-11" },
+    { "slide": 16, "title": "Reels, Stories ou Lives ?", "alt": "Slide 16 : 75 Reels, 166 Stories et 10 Lives TikTok ; un Reel génère en moyenne 9,4 fois plus de vues qu’une Story.", "image": "slide-16" },
+    { "slide": 21, "title": "Sortir des clichés créatifs", "alt": "Slide 21 : storyboard des clichés publicitaires de Ramadan et test de reconnaissance de la marque.", "image": "slide-21" }
+  ]
+}

@@ -1,0 +1,338 @@
+{
+  "founder-480.webp": {
+    "bytes": 47830,
+    "dimensions": [
+      480,
+      726
+    ]
+  },
+  "founder-800.webp": {
+    "bytes": 84988,
+    "dimensions": [
+      800,
+      1210
+    ]
+  },
+  "hero-1400.webp": {
+    "bytes": 178422,
+    "dimensions": [
+      1400,
+      918
+    ]
+  },
+  "hero-1800.webp": {
+    "bytes": 218168,
+    "dimensions": [
+      1800,
+      1180
+    ]
+  },
+  "hero-800.webp": {
+    "bytes": 81632,
+    "dimensions": [
+      800,
+      524
+    ]
+  },
+  "influence-1600.webp": {
+    "bytes": 238810,
+    "dimensions": [
+      1600,
+      1150
+    ]
+  },
+  "influence-800.webp": {
+    "bytes": 85588,
+    "dimensions": [
+      800,
+      575
+    ]
+  },
+  "media-1600.webp": {
+    "bytes": 181500,
+    "dimensions": [
+      1600,
+      1280
+    ]
+  },
+  "media-1920.webp": {
+    "bytes": 230152,
+    "dimensions": [
+      1920,
+      1536
+    ]
+  },
+  "media-800.webp": {
+    "bytes": 70774,
+    "dimensions": [
+      800,
+      640
+    ]
+  },
+  "methodology-1600.webp": {
+    "bytes": 256232,
+    "dimensions": [
+      1600,
+      867
+    ]
+  },
+  "methodology-1920.webp": {
+    "bytes": 313340,
+    "dimensions": [
+      1920,
+      1040
+    ]
+  },
+  "methodology-800.webp": {
+    "bytes": 93698,
+    "dimensions": [
+      800,
+      433
+    ]
+  },
+  "og-cover.jpg": {
+    "bytes": 209311,
+    "dimensions": [
+      1200,
+      630
+    ]
+  },
+  "og-cover.webp": {
+    "bytes": 88874,
+    "dimensions": [
+      1200,
+      630
+    ]
+  },
+  "sector-automobile-480.webp": {
+    "bytes": 25758,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-automobile-720.webp": {
+    "bytes": 41540,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "sector-education-480.webp": {
+    "bytes": 37604,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-education-720.webp": {
+    "bytes": 60664,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "sector-fmcg-480.webp": {
+    "bytes": 38984,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-fmcg-720.webp": {
+    "bytes": 62516,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "sector-immobilier-480.webp": {
+    "bytes": 42758,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-immobilier-720.webp": {
+    "bytes": 68476,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "sector-retail-480.webp": {
+    "bytes": 36850,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-retail-720.webp": {
+    "bytes": 59440,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "sector-telephonie-480.webp": {
+    "bytes": 24224,
+    "dimensions": [
+      480,
+      388
+    ]
+  },
+  "sector-telephonie-720.webp": {
+    "bytes": 40068,
+    "dimensions": [
+      720,
+      582
+    ]
+  },
+  "slide-06-1600.webp": {
+    "bytes": 164972,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-06-1920.webp": {
+    "bytes": 205570,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-06-800.webp": {
+    "bytes": 65630,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "slide-07-1600.webp": {
+    "bytes": 87446,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-07-1920.webp": {
+    "bytes": 106068,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-07-800.webp": {
+    "bytes": 38674,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "slide-09-1600.webp": {
+    "bytes": 80686,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-09-1920.webp": {
+    "bytes": 96844,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-09-800.webp": {
+    "bytes": 34182,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "slide-11-1600.webp": {
+    "bytes": 221188,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-11-1920.webp": {
+    "bytes": 292756,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-11-800.webp": {
+    "bytes": 80702,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "slide-16-1600.webp": {
+    "bytes": 241946,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-16-1920.webp": {
+    "bytes": 310760,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-16-800.webp": {
+    "bytes": 86918,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "slide-21-1600.webp": {
+    "bytes": 244294,
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  "slide-21-1920.webp": {
+    "bytes": 322728,
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  "slide-21-800.webp": {
+    "bytes": 92788,
+    "dimensions": [
+      800,
+      450
+    ]
+  },
+  "storyboard-1600.webp": {
+    "bytes": 217448,
+    "dimensions": [
+      1600,
+      540
+    ]
+  },
+  "storyboard-1920.webp": {
+    "bytes": 273222,
+    "dimensions": [
+      1920,
+      648
+    ]
+  },
+  "storyboard-800.webp": {
+    "bytes": 76528,
+    "dimensions": [
+      800,
+      270
+    ]
+  }
+}

@@ -4,6 +4,8 @@ import {
   getBarometerFollowUpIdempotencyKey,
 } from './barometer-follow-up-email.js';
 import { appendLeadRecord } from './lead-store.js';
+import { handleRamadanLead } from './ramadan-2027.js';
+import { RAMADAN_CAMPAIGN } from './ramadan-validation.js';
 
 const DEFAULT_TO_EMAIL = 'sd.mimouni@richmedia.ma';
 const BAROMETER_CC_EMAILS = ['a.amazouz@richmedia.ma', 't.elabbadi@richmedia.ma'];
@@ -459,6 +461,11 @@ export default async function handler(req, res) {
 
   try {
     const fields = await parseRequestBody(req);
+
+    if (fields._form === RAMADAN_CAMPAIGN || fields.campaignId === RAMADAN_CAMPAIGN) {
+      await handleRamadanLead(req, res, fields, { sendResponse });
+      return;
+    }
 
     if (normalizeValue(fields[HONEYPOT_FIELD])) {
       sendResponse(req, res, 200, { ok: true, message: 'Votre demande a bien été envoyée.' });

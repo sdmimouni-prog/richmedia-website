@@ -1,11 +1,14 @@
 ---
 interface Props {
   lang?: 'fr' | 'en';
+  gtmId?: string;
+  gtmWithMarketing?: boolean;
 }
 
-const { lang = 'fr' } = Astro.props;
+const { lang = 'fr', gtmId, gtmWithMarketing = false } = Astro.props;
 const trackingConfig = {
-  gtmId: import.meta.env.PUBLIC_GTM_ID ?? '',
+  gtmWithMarketing,
+  gtmId: gtmId ?? import.meta.env.PUBLIC_GTM_ID ?? '',
   ga4Id: import.meta.env.PUBLIC_GA4_ID ?? '',
   metaPixelId: import.meta.env.PUBLIC_META_PIXEL_ID ?? '',
   linkedInPartnerId: import.meta.env.PUBLIC_LINKEDIN_PARTNER_ID ?? '',
@@ -226,7 +229,7 @@ const labels =
     };
 
     const loadGoogleTags = (consent) => {
-      if (!consent.analytics) return;
+      if (!consent.analytics && !(trackingConfig.gtmWithMarketing && consent.marketing)) return;
 
       if (trackingConfig.gtmId && !loadedTags.gtm) {
         window.dataLayer.push({
@@ -237,7 +240,7 @@ const labels =
         loadedTags.gtm = true;
       }
 
-      if (trackingConfig.ga4Id && !loadedTags.ga4) {
+      if (consent.analytics && trackingConfig.ga4Id && !loadedTags.ga4) {
         loadScript('richmedia-ga4', `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(trackingConfig.ga4Id)}`);
         window.gtag('js', new Date());
         window.gtag('config', trackingConfig.ga4Id, {

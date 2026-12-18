@@ -1,0 +1,44 @@
+[
+  {
+    "formTop": 185,
+    "h1Count": 1,
+    "pageWidth": 1920,
+    "width": 1920
+  },
+  {
+    "formTop": 185,
+    "h1Count": 1,
+    "pageWidth": 1440,
+    "width": 1440
+  },
+  {
+    "formTop": 185,
+    "h1Count": 1,
+    "pageWidth": 1366,
+    "width": 1366
+  },
+  {
+    "formTop": 957,
+    "h1Count": 1,
+    "pageWidth": 768,
+    "width": 768
+  },
+  {
+    "formTop": 898,
+    "h1Count": 1,
+    "pageWidth": 430,
+    "width": 430
+  },
+  {
+    "formTop": 915,
+    "h1Count": 1,
+    "pageWidth": 390,
+    "width": 390
+  },
+  {
+    "formTop": 907,
+    "h1Count": 1,
+    "pageWidth": 375,
+    "width": 375
+  }
+]

@@ -103,6 +103,24 @@ export async function appendLeadRecord(leadRecord, options = {}) {
   }
 }
 
+// Atomic campaign submission deduplication across requests and service restarts.
+export async function appendLeadRecordOnce(leadRecord, options = {}) {
+  const leadsFile = getLeadsFile(options);
+  if (!leadsFile) return { ok: false };
+  const releaseLock = await acquireLeadStoreLock(leadsFile, options);
+  try {
+    const entries = parseStoreEntries(await readFileIfExists(leadsFile));
+    const existing = entries.find(entry => entry.kind === 'json'
+      && entry.record.campaignId === leadRecord.campaignId
+      && entry.record.submissionId === leadRecord.submissionId);
+    if (existing) return { ok: true, duplicate: true, record: existing.record };
+    await appendFile(leadsFile, `${JSON.stringify(leadRecord)}\n`, { mode: 0o600 });
+    return { ok: true, duplicate: false, record: leadRecord };
+  } finally {
+    await releaseLock();
+  }
+}
+
 export async function updateLeadRecords(updater, options = {}) {
   const leadsFile = getLeadsFile(options);
   if (!leadsFile) {

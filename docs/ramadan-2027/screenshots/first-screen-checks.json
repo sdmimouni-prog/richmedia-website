@@ -1,0 +1,42 @@
+[
+  {
+    "formBottom": 725,
+    "height": 1080,
+    "heroBottom": 903,
+    "imageBottom": 903,
+    "pageWidth": 1920,
+    "width": 1920
+  },
+  {
+    "formBottom": 721,
+    "height": 900,
+    "heroBottom": 875,
+    "imageBottom": 875,
+    "pageWidth": 1440,
+    "width": 1440
+  },
+  {
+    "formBottom": 705,
+    "height": 768,
+    "heroBottom": 743,
+    "imageBottom": 743,
+    "pageWidth": 1366,
+    "width": 1366
+  },
+  {
+    "formBottom": 685,
+    "height": 720,
+    "heroBottom": 695,
+    "imageBottom": 695,
+    "pageWidth": 1280,
+    "width": 1280
+  },
+  {
+    "formBottom": 669,
+    "height": 700,
+    "heroBottom": 675,
+    "imageBottom": 675,
+    "pageWidth": 1100,
+    "width": 1100
+  }
+]

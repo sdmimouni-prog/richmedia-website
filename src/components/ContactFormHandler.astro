@@ -3,6 +3,16 @@
     const forms = document.querySelectorAll('form[data-contact-form]');
     if (!forms.length) return;
 
+    // Narrow campaign handoff: no personal data in the URL and no consent preselected.
+    if (window.location.pathname.replace(/\/$/, '') === '/contact'
+      && new URLSearchParams(window.location.search).get('context') === 'ramadan-2027') {
+      const contactForm = document.querySelector('#contact-form form');
+      const message = contactForm?.querySelector('textarea[name="Message"]');
+      const subject = contactForm?.querySelector('select[name="Sujet"]');
+      if (message && !message.value) message.value = 'Bonjour, je viens de télécharger le guide How to Win Ramadan 2027. Je souhaite un échange stratégique gratuit de 30 minutes pour préparer notre campagne Ramadan 2027.';
+      if (subject && !subject.value) subject.value = 'Stratégie digitale';
+    }
+
     const setStatus = (form, state, message) => {
       const status = form.querySelector('[data-form-status]');
       if (!status) return;

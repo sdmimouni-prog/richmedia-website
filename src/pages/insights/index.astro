@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getInsightFilters, getInsightTopicCounts } from '../../lib/insights';
 import { breadcrumbs } from '../../lib/schema';
 import { CONTACT_FORM, SITE } from '../../consts';
+import RamadanInsightFeature from '../../components/ramadan/InsightFeature.astro';
 
 const pageUrl = `${SITE.url}/insights`;
 const contentEntries = await getCollection('articles', ({ data }) => !data.draft && data.lang === 'fr');
@@ -157,6 +158,8 @@ const schema = [
         </a>
       )}
     </section>
+
+    <RamadanInsightFeature />
 
     <section class="insight-controls" aria-label="Recherche et filtres">
       <label class="search-field">
